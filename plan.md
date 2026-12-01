@@ -80,6 +80,7 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 **Phase 1. Walking skeleton (3 to 4 days)**
 - Repo, TypeScript API, PostgreSQL, empty TanStack Router app, one page that reads one row.
 - GitHub Actions: typecheck, test, deploy. Sentry connected.
+- One Dockerfile builds the API and the app. The image deploys to the VPS. It also runs on Omegon Cloud as a trial (open item 5).
 - Exit: public URL shows a row from the database. Green badge.
 
 **Phase 2. Data (4 to 5 days)**
@@ -127,3 +128,4 @@ Total: about 5 to 6 weeks of full-time work. The earlier 3 to 4 week guess assum
 2. ~~Hosting provider and monthly budget.~~ Settled: one OVHcloud VPS-1, cap €10 a month with VAT. See ADR 0008.
 3. ~~Exact licence terms for MusicBrainz data and covers.~~ Checked 25 November 2026, see ADR 0007. Still open: whether a third-party site may show Cover Art Archive images.
 4. Whether to add a Redis search cache. Only if it shows in the latency numbers.
+5. Trial Omegon Cloud (https://omegon.cloud) next to the VPS. It is Swedish container hosting in an invite-only beta. Switch only if a paid tier fits the ADR 0008 cost cap, includes managed PostgreSQL and deploys from GitHub Actions. A switch needs a new ADR that supersedes ADR 0008.
