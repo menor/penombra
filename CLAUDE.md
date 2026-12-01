@@ -18,6 +18,8 @@ Setup: `pnpm install`. It also installs the `commit-msg` hook that runs commitli
 
 Branching: 1 issue, 1 branch (`gh issue develop <N> --checkout`), 1 squash-merged PR into `main`. Never commit to `main` directly. Why: `docs/adr/0001-github-flow-squash-merge.md`.
 
+Commits and pull requests: follow `.agents/skills/yo-commit/SKILL.md` and `.agents/skills/yo-pr/SKILL.md`, approval steps included.
+
 This repo is public. Never commit email addresses or other personal details.
 
 ## Agent skills
