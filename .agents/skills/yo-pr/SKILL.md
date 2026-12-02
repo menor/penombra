@@ -21,9 +21,7 @@ A pull request body is a cover note for the reviewer. The reviewer may be a huma
 
 4. **Write the title and body** to a file in the scratchpad or `/tmp`, using the format below.
 
-5. **Show the user** the title and body. Wait for approval.
-
-6. **Push and open as a draft:**
+5. **Push and open as a draft:**
 
    ```bash
    git push -u origin HEAD
@@ -32,7 +30,7 @@ A pull request body is a cover note for the reviewer. The reviewer may be a huma
 
    Update an existing PR with `gh pr edit <number> --title "<title>" --body-file <file>`.
 
-7. **Report** the PR link and the CI state from `gh pr checks <number>`. Never mark it ready, merge it or request reviewers unless the user asks.
+6. **Report** the PR link and the CI state from `gh pr checks <number>`. Never mark it ready, merge it or request reviewers unless the user asks.
 
 ## Title
 

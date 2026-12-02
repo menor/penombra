@@ -1,6 +1,6 @@
 ---
 name: yo-commit
-description: Split the working tree into logical Conventional Commits, propose them, and commit only after approval. Use when the user asks to commit, split work into commits, or write a commit message.
+description: Split the working tree into logical Conventional Commits and commit them without waiting for approval. Use when the user asks to commit, split work into commits, or write a commit message.
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ One commit is one change a reviewer can read, revert or cherry-pick alone.
    - Keep a refactor apart from the behaviour change it enables. Refactor first.
    - Leave out files the user did not mention when their scope is unclear. Ask.
 
-3. **Propose.** Show each planned commit: its message and its files. Do not stage anything until the user approves.
+3. **Plan.** Decide each commit: its message and its files. Do not wait for approval. Stop and ask only when a file's scope is unclear (step 2).
 
 4. **Commit each group in order:**
    1. Stage explicit paths. Use `git add -p` for files with mixed changes. Never `git add .`, `git add -A` or `git commit -a`.
