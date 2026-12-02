@@ -37,7 +37,7 @@ A plan is a committed file in `docs/plans/`. It records what we will build, how 
 7. **Offer next steps.** Ask the user which they want:
    - stop here;
    - commit the plan alone;
-   - create GitHub issues from it with `/to-tickets`, then link each phase to its issue (see "Plans and issues");
+   - create GitHub issues from it with `/yo-to-tickets`, then link each phase to its issue (see "Plans and issues");
    - implement phase 1 only.
 
 ## Frontmatter
@@ -96,7 +96,7 @@ created_by:
 
 ### Phase 1: <behaviour, not layer>
 
-Issue: <link, added after `/to-tickets`. Leave out until then.>
+Issue: <link, added after `/yo-to-tickets`. Leave out until then.>
 
 <1 to 2 sentences.>
 
@@ -143,7 +143,7 @@ Each fact has one owner. Never keep the same thing in two places by hand.
 - **The plan owns intent:** goal, success criteria, decisions, constraints, phases and contracts.
 - **The issue owns progress:** open or closed, who claimed it, the linked pull request.
 
-Before `/to-tickets`, track progress with the checkboxes in the plan. After it, each phase links its issue and its checkboxes stop being updated. The issue state wins.
+Before `/yo-to-tickets`, track progress with the checkboxes in the plan. After it, each phase links its issue and its checkboxes stop being updated. The issue state wins.
 
 When intent changes mid-build:
 1. Edit the plan first.
