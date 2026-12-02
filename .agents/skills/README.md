@@ -14,6 +14,7 @@ A plugin skill becomes a `yo-*` skill only when evidence shows it must change. U
 | [`yo-ask`](yo-ask/SKILL.md) | Says which skill or flow fits, and lists skill name clashes | `ask-matt` |
 | [`yo-commit`](yo-commit/SKILL.md) | Splits work into Conventional Commits and commits without waiting for approval | none |
 | [`yo-create-plan`](yo-create-plan/SKILL.md) | Writes a plan file in `docs/plans/` | none. Overlaps with `to-spec`; not decided yet |
+| [`yo-implement`](yo-implement/SKILL.md) | Builds one ticket on its own branch from `main`, reviews after committing and opens a draft pull request | `implement` |
 | [`yo-pr`](yo-pr/SKILL.md) | Opens a draft pull request with evidence, merge danger and what was left out | `pr` |
 | [`yo-research`](yo-research/SKILL.md) | Researches primary sources. Confirms any finding that rules out an option with a second method | `research` |
 | [`yo-to-tickets`](yo-to-tickets/SKILL.md) | Splits a spec into tracer-bullet tickets with blocking edges. Puts work only a human can do in its own ticket | `to-tickets` |
@@ -25,13 +26,13 @@ Each skill's `CREDITS.md` lists the sources it borrowed from, with their licence
 | Step | Skills |
 |---|---|
 | Plan | `wayfinder`, `grill-with-docs`, `to-spec` |
-| Build | `implement`, `tdd`, `code-review` |
+| Build | `tdd`, `code-review` |
 | Improve the workflow | `retro` |
 | As needed | `prototype`, `wizard`, `diagnosing-bugs`, `triage`, `handoff` |
 | Called by other skills | `grilling`, `domain-modeling`, `codebase-design`, `writing-for-agents` |
 | Once per repo | `setup-matt-pocock-skills` |
 
-Not used: `pr`, replaced by `yo-pr`, `ask-matt`, replaced by `yo-ask`, `research`, replaced by `yo-research`, and `to-tickets`, replaced by `yo-to-tickets`.
+Not used: `pr`, replaced by `yo-pr`, `ask-matt`, replaced by `yo-ask`, `research`, replaced by `yo-research`, `to-tickets`, replaced by `yo-to-tickets`, and `implement`, replaced by `yo-implement`.
 
 `wayfinder` calls `research` by name. A map's Notes must name `yo-research` for its research tickets.
 
