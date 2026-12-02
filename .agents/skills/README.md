@@ -12,7 +12,7 @@ A plugin skill becomes a `yo-*` skill only when evidence shows it must change. U
 | Skill | What it does | Replaces |
 |---|---|---|
 | [`yo-ask`](yo-ask/SKILL.md) | Says which skill or flow fits, and lists skill name clashes | `ask-matt` |
-| [`yo-commit`](yo-commit/SKILL.md) | Splits work into Conventional Commits and waits for approval before committing | none |
+| [`yo-commit`](yo-commit/SKILL.md) | Splits work into Conventional Commits and commits without waiting for approval | none |
 | [`yo-create-plan`](yo-create-plan/SKILL.md) | Writes a plan file in `docs/plans/` | none. Overlaps with `to-spec`; not decided yet |
 | [`yo-pr`](yo-pr/SKILL.md) | Opens a draft pull request with evidence, merge danger and what was left out | `pr` |
 | [`yo-research`](yo-research/SKILL.md) | Researches primary sources. Confirms any finding that rules out an option with a second method | `research` |
