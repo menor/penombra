@@ -17,7 +17,7 @@ More context: data limits in `data-check/README.md`, decisions in `docs/adr/`, j
 - `pnpm format`: fixes formatting.
 - The pre-commit hook runs the same checks except tests. Never skip it with `--no-verify`.
 
-Machine-checked rules: no `any`, no non-null assertion, at most 300 lines per source file, and the 3 module boundaries in `.dependency-cruiser.cjs` (ADR 0011).
+Machines check these rules: no `any`, no non-null assertion and at most 300 lines per source file. dependency-cruiser checks the 3 module boundaries (ADR 0011).
 
 ## Work rules
 
