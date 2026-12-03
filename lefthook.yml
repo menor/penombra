@@ -1,22 +1,27 @@
 # Commit brakes. Budget: 3 seconds. Measured time: docs/evidence/2026-12-03-commit-brakes.md
+# Type-check and boundaries run on every commit, so a config-only change is checked too.
 pre-commit:
   parallel: true
   commands:
     format:
-      glob: "*.{js,mjs,cjs,ts,mts,cts,tsx,json,jsonc,yml,yaml}"
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,yml,yaml}"
       run: ./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     lint:
-      glob: "*.{js,mjs,cjs,ts,mts,cts,tsx}"
+      glob: &source "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
       run: ./node_modules/.bin/oxlint --deny-warnings {staged_files}
-    typecheck:
-      glob: "*.{ts,mts,cts,tsx}"
-      run: pnpm typecheck
-    boundaries:
-      glob: "*.{js,mjs,cjs,ts,mts,cts,tsx}"
-      run: ./node_modules/.bin/depcruise apps
     lines:
+      glob: *source
       run: node scripts/check-line-limit.mjs {staged_files}
+    # One tsc per project, called directly: nested pnpm runs pushed the hook toward 3 seconds.
+    typecheck-root:
+      run: ./node_modules/.bin/tsc --noEmit
+    typecheck-api:
+      run: ./node_modules/.bin/tsc --noEmit --project apps/api
+    typecheck-web:
+      run: ./node_modules/.bin/tsc --noEmit --project apps/web
+    boundaries:
+      run: ./node_modules/.bin/depcruise apps
 
 commit-msg:
   commands:

@@ -1,2 +1,2 @@
-// Placeholder until the web app ticket adds Vite and TanStack Router.
+// Placeholder until the web page ticket (#69) adds Vite and TanStack Router.
 export {};

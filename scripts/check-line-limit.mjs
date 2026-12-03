@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 
 const LIMIT = 300;
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-const EXEMPT = [/\.gen\.ts$/, /(^|\/)generated\//, /(^|\/)migrations\//, /(^|\/)fixtures?\//];
+// Migrations are SQL, so SOURCE already skips them.
+const EXEMPT = [/\.gen\.ts$/, /(^|\/)generated\//, /(^|\/)fixtures?\//];
 
+/** @param {string} text */
 function countLines(text) {
   return text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 }

@@ -12,10 +12,10 @@ module.exports = {
       to: { path: '^apps/api/' },
     },
     {
-      name: 'routes-never-import-database',
-      comment: 'Rule 2: routes never import the database. Call a module interface instead.',
+      name: 'database-only-inside-modules',
+      comment: 'Rule 2: only modules touch the database. Routes call a module interface.',
       severity: 'error',
-      from: { path: '^apps/api/src/routes/' },
+      from: { pathNot: ['^apps/api/src/modules/', '^apps/api/src/db/'] },
       to: { path: ['^apps/api/src/db/', '(^|/)node_modules/(kysely|pg)/'] },
     },
     {

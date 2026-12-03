@@ -8,7 +8,9 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "pnpm --recursive --parallel typecheck",
+    "typecheck": "pnpm --workspace-root run \"/^typecheck:/\"",
+    "typecheck:root": "tsc --noEmit",
+    "typecheck:apps": "pnpm --recursive --parallel typecheck",
     "boundaries": "depcruise apps",
     "lines": "node scripts/check-line-limit.mjs",
     "test": "vitest run --passWithNoTests"

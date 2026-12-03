@@ -1,4 +1,4 @@
-# 2 apps and no shared package: docs/adr/0004-separate-rest-api-service.md
+# 2 apps and no shared package: docs/adr/0012-api-types-generated-from-openapi.md
 packages:
   - apps/*
 
