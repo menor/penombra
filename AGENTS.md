@@ -1,0 +1,32 @@
+# Penombra
+
+A visual synthwave and darkwave catalogue on MusicBrainz data, with lists and an MCP server.
+
+Read these before doing anything:
+
+@CONTEXT.md
+@GLOSSARY.md
+@plan.md
+
+More context: data limits in `data-check/README.md`, decisions in `docs/adr/`, judgement rules in `CODING_STANDARDS.md`. Agent skills and how to fork one: `.agents/skills/README.md`. Plans: `docs/plans/`, one folder per plan, made with `/yo-create-plan`.
+
+## Verify your work
+
+- `pnpm install`: sets up the workspace and the git hooks. Node 26 (`.nvmrc`).
+- `pnpm check`: format check, lint, type-check, boundaries, line limit, tests. CI runs the same command. Done means it passes.
+- `pnpm format`: fixes formatting.
+- The pre-commit hook runs the same checks except tests. Never skip it with `--no-verify`.
+
+Machine-checked rules: no `any`, no non-null assertion, at most 300 lines per source file, and the 3 module boundaries in `.dependency-cruiser.cjs` (ADR 0011).
+
+## Work rules
+
+- Branching: 1 issue, 1 branch (`gh issue develop <N> --checkout`), 1 squash-merged PR into `main`. Never commit to `main`. Why: ADR 0001.
+- Commits and pull requests: `.agents/skills/yo-commit/SKILL.md` and `.agents/skills/yo-pr/SKILL.md`.
+- This repo is public. Never commit email addresses or other personal details.
+
+## Agent skills
+
+- Issue tracker: GitHub Issues for `menor/penombra`, through `gh`. See `docs/agents/issue-tracker.md`.
+- Triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+- Domain docs: one glossary and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
