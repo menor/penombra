@@ -1,3 +1,23 @@
+# Commit brakes. Budget: 3 seconds. Measured time: docs/evidence/2026-12-03-commit-brakes.md
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.{js,mjs,cjs,ts,mts,cts,tsx,json,jsonc,yml,yaml}"
+      run: ./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    lint:
+      glob: "*.{js,mjs,cjs,ts,mts,cts,tsx}"
+      run: ./node_modules/.bin/oxlint --deny-warnings {staged_files}
+    typecheck:
+      glob: "*.{ts,mts,cts,tsx}"
+      run: pnpm typecheck
+    boundaries:
+      glob: "*.{js,mjs,cjs,ts,mts,cts,tsx}"
+      run: ./node_modules/.bin/depcruise apps
+    lines:
+      run: node scripts/check-line-limit.mjs {staged_files}
+
 commit-msg:
   commands:
     commitlint:
