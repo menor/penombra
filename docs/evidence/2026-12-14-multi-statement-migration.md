@@ -49,15 +49,17 @@ error app-factory-only-creates-the-database: apps/api/src/app.ts → apps/api/sr
 
 ## Hook time
 
-1 of 4 measured pre-commit runs passed the 3-second budget.
+The API type-check now pushes the pre-commit hook past its 3-second budget. On 3 December the whole hook took 1.53 s at most.
 
-| Run | Pre-commit total | API type-check |
-|---|---|---|
-| 1 | 2.64 s | 2.63 s |
-| 2 | 2.64 s | 2.63 s |
-| 3 | 2.63 s | 2.63 s |
-| 4 | 3.70 s | 3.69 s |
+| API type-check | Runs | Pre-commit total | Over 3 s |
+|---|---|---|---|
+| Full, real commits | 7 | 2.63 to 4.18 s | 4 of 7 |
+| Full, hook run by hand | 5 | 3.11 to 4.10 s | 5 of 5 |
+| Incremental, first run | 1 | 3.31 s | 1 of 1 |
+| Incremental, 1 file changed | 5 | 2.17 to 4.35 s | 1 of 5 |
 
-The API type-check is the slowest check in every run. On 3 December the whole hook took 1.53 s at most. In run 4 every check was slower, and a `pnpm install` ran in the same minute.
+The API type-check was the slowest check in every run we timed per check. `"incremental": true` in `apps/api/tsconfig.json` keeps it in the hook and reuses the last result. A type error in a new file is still rejected.
 
-Type-check stays in the hook for now. Issue #65 says to move it to CI if it passes the budget. Measure again on the next API ticket.
+Limit: another session used the same machine, with a load average of 2.7 to 5.0 on 8 cores. The numbers are noisy.
+
+Open: issue #65 says to move type-checking to CI if it passes the budget. Measure again on an idle machine, then decide.
