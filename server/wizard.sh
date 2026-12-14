@@ -208,21 +208,28 @@ ENV_FILE=/dev/null
 DOMAIN=penombra.menor.pro
 ADMIN=ubuntu # the account OVHcloud creates on an Ubuntu VPS
 
-# skip "what" offers to skip a stage that an earlier run finished.
-skip() { confirm "Already done: $1? Skip this stage?"; }
-
 # has_secrets NAME... succeeds when GitHub already holds every name.
 has_secrets() {
   local name existing
-  existing=$(gh secret list --json name --jq '.[].name')
+  # A failed call must not look like a missing secret: that would replace a good one.
+  existing=$(gh secret list --json name --jq '.[].name') ||
+    { warn "GitHub did not list the secrets. Run this again."; exit 1; }
   for name in "$@"; do grep -qx "$name" <<< "$existing" || return 1; done
 }
 
-# keep_secrets NAME... offers to keep secrets that an earlier run set.
-keep_secrets() {
+# user_keeps_secrets NAME... succeeds when an earlier run set them all and the
+# maintainer does not want to replace them.
+user_keeps_secrets() {
   has_secrets "$@" || return 1
   note "Already in GitHub: $*"
   ! confirm "Replace them?"
+}
+
+# set_generated NAME VALUE sets a secret nobody can type in later, so it stops the
+# wizard when GitHub does not hold it.
+set_generated() {
+  set_secret "$1" "$2"
+  has_secrets "$1" || { warn "Run this wizard again to generate $1."; exit 1; }
 }
 
 # ask_valid ask|ask_secret KEY "Prompt" REGEX repeats until the answer matches.
@@ -237,7 +244,7 @@ ask_valid() {
 
 stage_start() {
   stage "Check the tools"
-  say "This wizard builds the server for $DOMAIN. It takes 8 stages."
+  say "This wizard builds the server for $DOMAIN."
   say "Have ready: a payment method, and accounts at OVHcloud, Namecheap and Sentry."
   say "It saves nothing on this machine. It sets these 11 GitHub secrets:"
   note "deploy:  DEPLOY_SSH_KEY  DEPLOY_KNOWN_HOSTS  POSTGRES_PASSWORD"
@@ -245,7 +252,7 @@ stage_start() {
   note "         TEST_ERROR_SECRET"
   note "backup:  BACKUP_S3_BUCKET  BACKUP_S3_ACCESS_KEY_ID  BACKUP_S3_SECRET_ACCESS_KEY"
   local tool
-  for tool in gh ssh scp ssh-keygen ssh-copy-id openssl dig; do
+  for tool in gh ssh scp ssh-add ssh-keygen ssh-copy-id openssl dig; do
     command -v "$tool" > /dev/null || { warn "Install $tool, then run this again."; exit 1; }
   done
   gh auth status > /dev/null 2>&1 || { warn "Run 'gh auth login', then run this again."; exit 1; }
@@ -255,7 +262,7 @@ stage_start() {
 
 stage_vps() {
   stage "Order the VPS"
-  if ! skip "VPS ordered and delivered"; then
+  if ! confirm "Is the VPS already ordered and delivered?"; then
     warn "This costs money: about €4.49 a month before VAT (ADR 0008, November 2026)."
     open_url "https://www.ovhcloud.com/en-ie/vps/"
     step "Pick VPS-1: 2 vCores, 4 GB RAM, 40 GB NVMe."
@@ -287,6 +294,9 @@ stage_ssh_key() {
     ssh-keygen -t ed25519 -f "$ADMIN_KEY"
   fi
   [[ -f "$ADMIN_KEY.pub" ]] || { warn "$ADMIN_KEY.pub is missing."; exit 1; }
+
+  # The login checks cannot ask for a passphrase, so the agent holds the key.
+  ssh-add "$ADMIN_KEY" || { warn "Start ssh-agent, then run this again."; exit 1; }
 
   until admin_login; do
     say "The server does not accept your key yet."
@@ -322,12 +332,15 @@ stage_dns() {
 
 stage_setup() {
   stage "Configure the server"
-  if keep_secrets DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; then return; fi
+  if user_keeps_secrets DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; then return; fi
   say "This creates a new key for the deploy user and runs server/setup.sh."
   say "The script turns off password and root login, and opens ports 22, 80 and 443."
   confirm "Run it on $VPS_IP now?" || { SKIPPED+=("Configure the server"); return; }
 
   local host_key
+  # The old key stops working below. Without this, a run that stops halfway would
+  # leave it in GitHub, and the next run would offer to keep it.
+  if has_secrets DEPLOY_SSH_KEY; then gh secret delete DEPLOY_SSH_KEY; fi
   KEY_DIR=$(mktemp -d)
   trap 'rm -rf "$KEY_DIR"' EXIT
   ssh-keygen -q -t ed25519 -N '' -C penombra-deploy -f "$KEY_DIR/deploy"
@@ -340,16 +353,17 @@ stage_setup() {
 
   # Read over the connection already trusted, so CI can refuse an impostor server.
   host_key=$(ssh -i "$ADMIN_KEY" "$ADMIN@$VPS_IP" cat /etc/ssh/ssh_host_ed25519_key.pub)
-  # $(...) drops the last newline, and OpenSSH rejects a private key without it.
-  set_secret DEPLOY_SSH_KEY "$(cat "$KEY_DIR/deploy")"$'\n'
-  set_secret DEPLOY_KNOWN_HOSTS "$DOMAIN,$VPS_IP $host_key"
+  # gh drops the last newline, and OpenSSH rejects a private key without it.
+  # The deploy must write the key with: printf '%s\n' "$DEPLOY_SSH_KEY"
+  set_generated DEPLOY_SSH_KEY "$(cat "$KEY_DIR/deploy")"
+  set_generated DEPLOY_KNOWN_HOSTS "$DOMAIN,$VPS_IP $host_key"
   rm -rf "$KEY_DIR"
   pause "The deploy user can run docker. Press Enter to continue"
 }
 
 stage_bucket() {
   stage "Create the backup bucket in Gravelines"
-  if keep_secrets BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; then
+  if user_keeps_secrets BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; then
     return
   fi
   open_url "https://www.ovh.com/manager/"
@@ -371,7 +385,7 @@ stage_bucket() {
 
 stage_sentry() {
   stage "Create the 2 Sentry projects"
-  if keep_secrets SENTRY_DSN_API SENTRY_DSN_WEB SENTRY_ORG SENTRY_AUTH_TOKEN; then return; fi
+  if user_keeps_secrets SENTRY_DSN_API SENTRY_DSN_WEB SENTRY_ORG SENTRY_AUTH_TOKEN; then return; fi
   local dsn='^https://[^@[:space:]]+@[^/[:space:]]+/[0-9]+$'
   open_url "https://sentry.io/"
   step "Sign in, or sign up for the free plan."
@@ -399,10 +413,10 @@ stage_generated() {
     # PostgreSQL reads this password only when it creates its volume.
     note "POSTGRES_PASSWORD is already set. Replacing it would lock the app out. Kept."
   else
-    set_secret POSTGRES_PASSWORD "$(openssl rand -hex 32)"
+    set_generated POSTGRES_PASSWORD "$(openssl rand -hex 32)"
   fi
-  if ! keep_secrets TEST_ERROR_SECRET; then
-    set_secret TEST_ERROR_SECRET "$(openssl rand -hex 32)"
+  if ! user_keeps_secrets TEST_ERROR_SECRET; then
+    set_generated TEST_ERROR_SECRET "$(openssl rand -hex 32)"
   fi
   pause
 }

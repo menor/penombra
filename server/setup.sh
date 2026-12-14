@@ -12,6 +12,7 @@ set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 
 DEPLOY_USER=deploy
+OPEN_PORTS=(22 80 443) # SSH, HTTP, HTTPS
 CHANGES=0
 
 changed() { CHANGES=$((CHANGES + 1)); printf 'changed  %s\n' "$1"; }
@@ -138,20 +139,21 @@ EOF
 }
 
 setup_firewall() {
-  local port rules=$'ufw allow 22/tcp\nufw allow 80/tcp\nufw allow 443/tcp' status
+  local port rules status summary="firewall: ${OPEN_PORTS[*]}"
+  rules=$(printf 'ufw allow %s/tcp\n' "${OPEN_PORTS[@]}")
   status=$(ufw status verbose)
   if [[ "$(ufw show added | grep '^ufw')" == "$rules" &&
     "$status" == *"Status: active"* && "$status" == *"Default: deny (incoming)"* ]]; then
-    ok "firewall: 22, 80, 443"
+    ok "$summary"
     return
   fi
   # Start from zero, so no rule outside this list survives.
   ufw --force reset > /dev/null
   ufw default deny incoming > /dev/null
   ufw default allow outgoing > /dev/null
-  for port in 22 80 443; do ufw allow "$port/tcp" > /dev/null; done
+  for port in "${OPEN_PORTS[@]}"; do ufw allow "$port/tcp" > /dev/null; done
   ufw --force enable > /dev/null
-  changed "firewall: 22, 80, 443"
+  changed "$summary"
 }
 
 setup_updates() {
