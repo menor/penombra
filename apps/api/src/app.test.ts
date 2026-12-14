@@ -119,3 +119,19 @@ test('an unknown API path returns 404, not the entry page', async () => {
   expect(response.status).toBe(404);
   expect(await response.text()).not.toContain('Entry page');
 });
+
+test('a missing built file returns 404, not the entry page', async () => {
+  const response = await (await createAppWithWebFiles()).request('/assets/from-an-old-deploy.js');
+
+  expect(response.status).toBe(404);
+  expect(await response.text()).not.toContain('Entry page');
+});
+
+test.each(['/', '/release-groups/some-id'])(
+  'browsers check for a new entry page before reusing %s',
+  async (path) => {
+    const response = await (await createAppWithWebFiles()).request(path);
+
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+  },
+);
