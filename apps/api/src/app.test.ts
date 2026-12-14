@@ -1,6 +1,9 @@
 import { once } from 'node:events';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
-import { expect, test } from 'vitest';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, onTestFinished, test } from 'vitest';
 import { createApp } from './app.ts';
 import { parseConfig } from './config.ts';
 
@@ -78,3 +81,57 @@ test('health returns 200 with the database up', async () => {
 
   expect(response.status).toBe(200);
 });
+
+/** A stand-in for the output of `pnpm build`, so these tests need no build. */
+async function createAppWithWebFiles() {
+  const webRoot = await mkdtemp(join(tmpdir(), 'penombra-web-'));
+  onTestFinished(() => rm(webRoot, { recursive: true }));
+  await writeFile(join(webRoot, 'index.html'), '<title>Entry page</title>');
+  await mkdir(join(webRoot, 'assets'));
+  await writeFile(join(webRoot, 'assets/main.js'), 'console.log("main");');
+  return createApp({ ...config, webRoot });
+}
+
+test('the home page and built files of the web app are served', async () => {
+  const appWithWebFiles = await createAppWithWebFiles();
+
+  const home = await appWithWebFiles.request('/');
+  expect(home.status).toBe(200);
+  expect(await home.text()).toBe('<title>Entry page</title>');
+
+  const script = await appWithWebFiles.request('/assets/main.js');
+  expect(script.status).toBe(200);
+  expect(script.headers.get('content-type')).toContain('text/javascript');
+  expect(await script.text()).toBe('console.log("main");');
+});
+
+test('a deep link to a client route returns the entry page', async () => {
+  const response = await (await createAppWithWebFiles()).request('/release-groups/some-id');
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toContain('text/html');
+  expect(await response.text()).toBe('<title>Entry page</title>');
+});
+
+test('an unknown API path returns 404, not the entry page', async () => {
+  const response = await (await createAppWithWebFiles()).request('/api/no-such-route');
+
+  expect(response.status).toBe(404);
+  expect(await response.text()).not.toContain('Entry page');
+});
+
+test('a missing built file returns 404, not the entry page', async () => {
+  const response = await (await createAppWithWebFiles()).request('/assets/from-an-old-deploy.js');
+
+  expect(response.status).toBe(404);
+  expect(await response.text()).not.toContain('Entry page');
+});
+
+test.each(['/', '/release-groups/some-id'])(
+  'browsers check for a new entry page before reusing %s',
+  async (path) => {
+    const response = await (await createAppWithWebFiles()).request(path);
+
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+  },
+);
