@@ -21,6 +21,7 @@ test-results/
 # Local agent and editor files
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/worktrees/
 .DS_Store
 .idea/
 .vscode/

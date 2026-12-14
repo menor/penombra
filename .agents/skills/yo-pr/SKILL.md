@@ -13,7 +13,7 @@ A pull request body is a cover note for the reviewer. The reviewer may be a huma
 1. **Inspect.** Run `git branch --show-current`, `git status` and `gh pr view --json number,title,body,baseRefName`. If no PR exists, the base is the default branch. Then read `git log <base>..HEAD --oneline` and `git diff <base>...HEAD`. Read the whole branch diff, not only the last commit.
 
 2. **Check the branch.**
-   - On `main`: stop. The branch should come from `gh issue develop <N> --checkout` (see `docs/adr/0001-github-flow-squash-merge.md`). Ask the user which issue the work belongs to.
+   - On `main`: stop. The branch should come from `gh issue develop <N>` (see `docs/adr/0001-github-flow-squash-merge.md`). Ask the user which issue the work belongs to.
    - Uncommitted changes: commit them first with `/yo-commit`, or ask.
    - The verification command from `AGENTS.md` or `CLAUDE.md` must pass. Report its real result.
 
