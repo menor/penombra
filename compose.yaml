@@ -1,4 +1,7 @@
 # Local PostgreSQL. Start it with `pnpm db:up`. The password is for local use only.
+# Fixed, so every git worktree shares 1 database on port 5432.
+name: penombra
+
 services:
   postgres:
     image: postgres:18
