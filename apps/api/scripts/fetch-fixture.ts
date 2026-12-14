@@ -48,8 +48,8 @@ const FIXTURE_URL = new URL('../fixtures/release-groups.json', import.meta.url);
 // Each retry doubles the gap: 1.1, 2.2, 4.4, 8.8, 17.6 and 35.2 seconds.
 const MIN_GAP_MS = 1100;
 const MAX_ATTEMPTS = 6;
-// Generic on purpose: no email, no name.
-const USER_AGENT = 'penombra-fixture/0.1 (hand-run fixture script, no contact)';
+// MusicBrainz asks for a contact. The public repo URL is one, with no email.
+const USER_AGENT = 'penombra-fixture/0.1 ( https://github.com/menor/penombra )';
 
 const ReleaseGroupResponse = z.object({
   id: z.uuid(),

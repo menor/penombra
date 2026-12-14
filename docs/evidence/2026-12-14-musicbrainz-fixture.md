@@ -45,7 +45,7 @@ Wrote 20 release groups to .../apps/api/fixtures/release-groups.json
 
 ## User-Agent
 
-`penombra-fixture/0.1 (hand-run fixture script, no contact)`. No email and no name. It follows the data-check scripts (`data-check/README.md`).
+`penombra-fixture/0.1 ( https://github.com/menor/penombra )`. MusicBrainz asks for a contact in the User-Agent. The public repo URL gives one without an email.
 
 ## Nothing else calls MusicBrainz
 
