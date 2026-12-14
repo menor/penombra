@@ -87,7 +87,7 @@ setup_docker() {
   write_file /etc/apt/sources.list.d/docker.sources << EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Suites: $(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)
 Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: $key

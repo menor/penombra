@@ -5,6 +5,10 @@
 #
 # Everything above the "STAGES" marker is the wizard library: do not hand-edit
 # it. Author the per-step stages below the marker.
+#
+# The library has helpers this wizard never calls (SC2329), and "$e[" in a prompt
+# is an escape code followed by text, not an array (SC1087).
+# shellcheck disable=SC1087,SC2329
 
 set -euo pipefail
 
