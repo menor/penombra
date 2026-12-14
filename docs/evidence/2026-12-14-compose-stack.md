@@ -14,4 +14,4 @@ Measured on 14 December 2026 for issue #70, with Docker 29.10.1 on an Intel Mac.
 | JavaScript through Caddy | Compressed with zstd |
 | `SITE_ADDRESS=localhost` | HTTPS answers 200 over HTTP/2 with a local certificate. HTTP redirects to it |
 | Missing `POSTGRES_PASSWORD`, `PENOMBRA_IMAGE` or `SITE_ADDRESS` | Compose refuses to start |
-| Stopping the Penombra container | 0.2 s with `init: true`, 3.3 s without |
+| Stopping the Penombra container | 0.4 s with an init process. Without one, Docker kills it (exit 137): 10.3 s at `--time 10`, the default on Linux |

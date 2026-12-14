@@ -10,3 +10,4 @@
 **/.env*
 **/*.tsbuildinfo
 **/*.test.ts
+**/test-setup.ts
