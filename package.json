@@ -13,7 +13,11 @@
     "typecheck:apps": "pnpm --recursive --parallel typecheck",
     "boundaries": "depcruise apps",
     "lines": "node scripts/check-line-limit.mjs",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "db:up": "docker compose up --detach --wait",
+    "db:migrate": "pnpm --filter @penombra/api db:migrate",
+    "db:seed": "pnpm --filter @penombra/api db:seed",
+    "generate": "pnpm --filter @penombra/api run \"/^generate:/\" && pnpm format"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",

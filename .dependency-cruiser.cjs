@@ -15,8 +15,19 @@ module.exports = {
       name: 'database-only-inside-modules',
       comment: 'Rule 2: only modules touch the database. Routes call a module interface.',
       severity: 'error',
-      from: { pathNot: ['^apps/api/src/modules/', '^apps/api/src/db/'] },
+      from: { pathNot: ['^apps/api/src/modules/', '^apps/api/src/db/', '^apps/api/src/app\\.ts$'] },
       to: { path: ['^apps/api/src/db/', '(^|/)node_modules/(kysely|pg)/'] },
+    },
+    {
+      name: 'app-factory-only-creates-the-database',
+      comment:
+        'Rule 2: the app factory creates the database and passes it on. It imports only db/client.ts.',
+      severity: 'error',
+      from: { path: '^apps/api/src/app\\.ts$' },
+      to: {
+        path: ['^apps/api/src/db/', '(^|/)node_modules/(kysely|pg)/'],
+        pathNot: '^apps/api/src/db/client\\.ts$',
+      },
     },
     {
       name: 'modules-import-only-interfaces',
