@@ -1,0 +1,24 @@
+name: server
+
+# Lints the server scripts, then runs the setup script twice on a throwaway machine.
+# The runner has the same Ubuntu version as the server.
+on:
+  pull_request:
+    paths: [server/**, .github/workflows/server.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck --version && shellcheck server/*.sh
+      # The runner ships with Docker. A new server does not.
+      - name: Remove the runner's Docker
+        run: |
+          dpkg-query -W -f='${Package}\n' 'docker*' 'containerd*' 'moby*' 2>/dev/null |
+            xargs sudo apt-get -qq -y purge
+          sudo rm -rf /etc/docker /etc/apt/keyrings/docker.* /etc/apt/sources.list.d/docker.*
+      - run: bash server/check-setup.sh
