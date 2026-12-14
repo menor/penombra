@@ -2,7 +2,8 @@ name: check
 
 # `check` runs the same command as the pre-commit hook, plus tests.
 # `database` runs every migration on an empty database and checks the generated files.
-# The ruleset on main requires both.
+# `bundle` builds the web app and reports its size. It never fails on size.
+# The ruleset on main requires all 3.
 on:
   pull_request:
 
@@ -53,3 +54,22 @@ jobs:
       - run: pnpm generate
       - name: Fail if a generated file is stale
         run: git add --intent-to-add . && git diff --exit-code
+
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # The build rewrites the route tree.
+      - name: Fail if the route tree is stale
+        run: git add --intent-to-add . && git diff --exit-code
+      - name: Report the initial JavaScript size
+        # `bash` turns on pipefail, so a broken report fails the job.
+        shell: bash
+        run: node scripts/report-bundle-size.mjs | tee -a "$GITHUB_STEP_SUMMARY"

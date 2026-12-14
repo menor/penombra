@@ -6,6 +6,7 @@
     "prepare": "lefthook install",
     "dev": "pnpm --recursive --parallel dev",
     "build": "pnpm --filter @penombra/web build",
+    "build:size": "node scripts/report-bundle-size.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm boundaries && pnpm lines && pnpm test",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
