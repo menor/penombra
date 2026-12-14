@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "fixture:fetch": "node scripts/fetch-fixture.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }
