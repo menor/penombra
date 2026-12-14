@@ -5,7 +5,7 @@ date: 2026-12-02
 
 # API modules by feature, with enforced boundaries
 
-The API is split by feature module: `catalogue` first, then `lists` and `accounts`. Each module exposes one small interface. Kysely is imported only inside modules. dependency-cruiser enforces 3 rules in the pre-commit hook and in CI:
+The API is split by feature module: `catalogue` first, then `lists` and `accounts`. Each module exposes one small interface. Kysely is imported only inside modules and `src/db/`, which holds the connection, migrations and seed. dependency-cruiser enforces 3 rules in the pre-commit hook and in CI:
 
 1. `apps/web` never imports `apps/api`.
 2. Routes never import the database.

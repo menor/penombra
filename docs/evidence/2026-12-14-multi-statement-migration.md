@@ -1,4 +1,4 @@
-# Multi-statement migrations and the database boundary
+# Multi-statement migrations, the database boundary and hook time
 
 Measured 14 December 2026 for issue #68. Versions: PostgreSQL 18 in CI, pg 8.23.1, Kysely 0.29.9.
 
@@ -49,6 +49,15 @@ error app-factory-only-creates-the-database: apps/api/src/app.ts → apps/api/sr
 
 ## Hook time
 
-The pre-commit hook took 2.63 to 2.64 s over 3 commits, up from 1.53 s at most. The API type-check is the slowest check, at 2.63 s. The budget is 3 s.
+1 of 4 measured pre-commit runs passed the 3-second budget.
 
-A fourth run took 3.70 s.
+| Run | Pre-commit total | API type-check |
+|---|---|---|
+| 1 | 2.64 s | 2.63 s |
+| 2 | 2.64 s | 2.63 s |
+| 3 | 2.63 s | 2.63 s |
+| 4 | 3.70 s | 3.69 s |
+
+The API type-check is the slowest check in every run. On 3 December the whole hook took 1.53 s at most. In run 4 every check was slower, and a `pnpm install` ran in the same minute.
+
+Type-check stays in the hook for now. Issue #65 says to move it to CI if it passes the budget. Measure again on the next API ticket.

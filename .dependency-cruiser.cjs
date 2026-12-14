@@ -21,7 +21,7 @@ module.exports = {
     {
       name: 'app-factory-only-creates-the-database',
       comment:
-        'Rule 2: the app factory creates the database and passes it to modules. It never queries.',
+        'Rule 2: the app factory creates the database and passes it on. It imports only db/client.ts.',
       severity: 'error',
       from: { path: '^apps/api/src/app\\.ts$' },
       to: {
