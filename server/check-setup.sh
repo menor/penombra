@@ -49,6 +49,9 @@ if sudo bash setup.sh "not a key"; then fail "ran with a bad deploy key"; fi
 if id deploy 2> /dev/null; then fail "a refused run changed the system"; fi
 pass "refused runs change nothing"
 
+# Cloud images can turn passwords on in this file. setup.sh must override it.
+echo 'PasswordAuthentication yes' | sudo tee /etc/ssh/sshd_config.d/50-cloud-init.conf
+
 echo "== First run"
 sudo bash setup.sh "$deploy_key"
 snapshot > "$WORK/first"
