@@ -21,7 +21,7 @@ Search and bulk loading carried no weight. No candidate models pg_trgm, so trigr
 ## Consequences
 
 - Migrations go forward only, with no `down` files. A bad migration is fixed by a new one or by restoring the nightly backup (ADR 0008).
-- Phase 1 checks that `pg` runs a multi-statement migration file as one query. If it does not, the loader splits the file.
+- `pg` runs a multi-statement migration file as one query, so the loader does not split files. Checked 14 December 2026: [evidence](../evidence/2026-12-14-multi-statement-migration.md).
 - `kysely-codegen` writes the database types, and the file is committed. CI runs every migration on an empty database, regenerates the file and fails on a diff. Types written by hand are not allowed.
 - Zod stays at the API edges (ADR 0009). It checks input and is not a source of database types.
 - No library adds the owner check that S12 needs on private lists. Every list query filters on the owner.

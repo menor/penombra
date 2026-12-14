@@ -20,6 +20,7 @@ We chose this because one feature lives in one folder, and a rule that a machine
 
 ## Consequences
 
+- The app factory creates the database connection and passes it to each module. It may import `db/client.ts` and nothing else from the database.
 - Phase 1 builds only `catalogue`, with one function: get one release group.
 - The private-list owner check (S12) lives inside the `lists` module's queries. Routes cannot bypass it.
 - Rule 1 rules out Hono's RPC client, which imports the API's types into the web app. See ADR 0012.
