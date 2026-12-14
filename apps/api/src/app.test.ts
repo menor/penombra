@@ -1,3 +1,5 @@
+import { once } from 'node:events';
+import { createServer, type AddressInfo } from 'node:net';
 import { expect, test } from 'vitest';
 import { createApp } from './app.ts';
 import { parseConfig } from './config.ts';
@@ -20,6 +22,19 @@ test('a malformed MusicBrainz ID returns 400', async () => {
 test('health returns 503 with the database unreachable', async () => {
   // Nothing listens on port 1.
   const databaseUrl = 'postgres://penombra@127.0.0.1:1/penombra';
+  const response = await createApp({ ...config, databaseUrl }).request('/api/health');
+
+  expect(response.status).toBe(503);
+});
+
+test('health returns 503 when the database accepts a connection, then goes silent', async () => {
+  // PostgreSQL wire messages: AuthenticationOk, then ReadyForQuery. No query gets an answer.
+  const handshake = Buffer.from([0x52, 0, 0, 0, 8, 0, 0, 0, 0, 0x5a, 0, 0, 0, 5, 0x49]);
+  const server = createServer((socket) => socket.once('data', () => socket.write(handshake)));
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  const { port } = server.address() as AddressInfo;
+
+  const databaseUrl = `postgres://penombra@127.0.0.1:${port}/penombra`;
   const response = await createApp({ ...config, databaseUrl }).request('/api/health');
 
   expect(response.status).toBe(503);
