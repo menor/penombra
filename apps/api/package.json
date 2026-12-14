@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "fixture:fetch": "node scripts/fetch-fixture.ts",
-    "start": "node --env-file=.env.development src/index.ts",
+    "dev": "node --env-file=.env.development src/index.ts",
     "db:migrate": "node --env-file=.env.development src/db/run-migrate.ts",
     "db:seed": "node --env-file=.env.development src/db/run-seed.ts",
     "generate:types": "kysely-codegen --dialect postgres --env-file .env.development --exclude-pattern 'kysely_*' --out-file src/db/types.gen.ts",
