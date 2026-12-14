@@ -17,7 +17,7 @@ The search order varies between calls for large tags. 3 calls of 100 results eac
 | darkwave | 491 | Yes | Yes | 100 of 100 |
 | retrowave | 280 | Yes | Yes | 100 of 100 |
 
-Sorting the results cannot fix a set that changes. So the script now holds 20 MusicBrainz IDs, picked once from the top of each tag's search. It looks each one up by ID and fails if the release group no longer carries its core tag.
+Sorting the results cannot fix a set that changes. The script now holds 20 pinned MusicBrainz IDs. They came from the top of each tag's search, picked once. The script looks up each ID. It fails when a release group has lost its core tag.
 
 Picks per core tag: synthwave 4, darkwave 4, coldwave 3, retrowave 3, outrun 3, dark synth 3. 2 rows have no first release year.
 
@@ -40,7 +40,7 @@ Wrote 20 release groups to .../apps/api/fixtures/release-groups.json
 ## Request rate
 
 - The script waits at least 1.1 s between requests. A retry doubles the wait: 1.1, 2.2, 4.4, 8.8, 17.6 and 35.2 s, over at most 6 attempts.
-- MusicBrainz answered HTTP 503 ("busy") often. Run 1 needed 10 retries: 30 requests in 54.8 s, 0.55 requests per second. Run 2 also needed 10 retries and took 54.8 s.
+- MusicBrainz answered HTTP 503 ("busy") to 10 of 30 requests in run 1. That run took 54.8 s: 0.55 requests per second. Run 2 also needed 10 retries and took 54.8 s.
 - The `x-ratelimit-remaining` header read 224, 5 and 144 on 3 requests 3 s apart. The rate-limit bucket looks shared with other clients. This is an inference, not a measurement.
 
 ## User-Agent

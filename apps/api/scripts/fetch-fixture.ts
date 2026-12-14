@@ -6,9 +6,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 
 // Picked once from the top of a tag search on 14 December 2026.
-// Search order varies between calls for large tags, so the script looks up fixed IDs instead.
+// Search order varies between calls for large tags. Fixed IDs keep the fixture stable.
 // The picks include 2 release groups with no release date, and titles in Cyrillic and Polish.
-const PICKS = {
+const PINNED_IDS = {
   synthwave: [
     '0713c531-8d14-4fd2-98ec-39da40c7190c',
     'd1b1a9b6-a78f-4cce-84fd-ce29106993f9',
@@ -42,7 +42,7 @@ const PICKS = {
     '2c7bb2ed-acbb-4dc4-aac8-37a557e5d02c',
   ],
 };
-const FIXTURE = new URL('../fixtures/release-groups.json', import.meta.url);
+const FIXTURE_URL = new URL('../fixtures/release-groups.json', import.meta.url);
 
 // MusicBrainz asks for about 1 request per second. Retries count as requests.
 // Each retry doubles the gap: 1.1, 2.2, 4.4, 8.8, 17.6 and 35.2 seconds.
@@ -54,10 +54,12 @@ const USER_AGENT = 'penombra-fixture/0.1 (hand-run fixture script, no contact)';
 const ReleaseGroupResponse = z.object({
   id: z.uuid(),
   title: z.string(),
-  // Empty when MusicBrainz has no release date. Otherwise YYYY, YYYY-MM or YYYY-MM-DD.
-  'first-release-date': z.string(),
+  // Empty when MusicBrainz has no release date.
+  'first-release-date': z.string().regex(/^(\d{4}(-\d{2}){0,2})?$/),
   tags: z.array(z.object({ name: z.string() })),
 });
+
+type FixtureRow = { mbid: string; title: string; first_release_year: number | null };
 
 let lastRequestAt = 0;
 
@@ -77,8 +79,8 @@ async function lookUp(mbid: string) {
   throw new Error(`${url}: still busy after ${MAX_ATTEMPTS} attempts`);
 }
 
-const rows = [];
-for (const [tag, mbids] of Object.entries(PICKS)) {
+const rows: FixtureRow[] = [];
+for (const [tag, mbids] of Object.entries(PINNED_IDS)) {
   for (const mbid of mbids) {
     const releaseGroup = await lookUp(mbid);
     if (!releaseGroup.tags.some(({ name }) => name === tag)) {
@@ -96,5 +98,5 @@ for (const [tag, mbids] of Object.entries(PICKS)) {
 
 // Sorted by MusicBrainz ID, so an unchanged source rewrites the same file.
 const sorted = rows.toSorted((a, b) => (a.mbid < b.mbid ? -1 : 1));
-await writeFile(FIXTURE, `${JSON.stringify(sorted, null, 2)}\n`);
-console.log(`Wrote ${sorted.length} release groups to ${FIXTURE.pathname}`);
+await writeFile(FIXTURE_URL, `${JSON.stringify(sorted, null, 2)}\n`);
+console.log(`Wrote ${sorted.length} release groups to ${FIXTURE_URL.pathname}`);
