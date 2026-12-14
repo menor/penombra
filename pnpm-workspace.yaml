@@ -1,3 +1,7 @@
+# 2 apps and no shared package: docs/adr/0012-api-types-generated-from-openapi.md
+packages:
+  - apps/*
+
 allowBuilds:
   # The binary ships in a platform package. The `prepare` script installs the hooks.
   lefthook: false
