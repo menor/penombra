@@ -13,8 +13,10 @@ More context: data limits in `data-check/README.md`, decisions in `docs/adr/`, j
 ## Verify your work
 
 - `pnpm install`: sets up the workspace and the git hooks. Node 26 (`.nvmrc`).
+- `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed`: start PostgreSQL 18 in Docker, run migrations, load the fixture. Tests need `pnpm db:up` first.
 - `pnpm check`: format check, lint, type-check, boundaries, line limit, tests. CI runs the same command. Done means it passes.
 - `pnpm format`: fixes formatting.
+- `pnpm generate`: rewrites the database types and `apps/api/openapi.json`. Run it after a migration or a route change. CI fails on a diff.
 - The pre-commit hook runs the same checks except tests. Never skip it with `--no-verify`.
 
 Machines check these rules: no `any`, no non-null assertion and at most 300 lines per source file. dependency-cruiser checks the 3 module boundaries (ADR 0011).

@@ -5,7 +5,7 @@ date: 2026-12-02
 
 # API modules by feature, with enforced boundaries
 
-The API is split by feature module: `catalogue` first, then `lists` and `accounts`. Each module exposes one small interface. Kysely is imported only inside modules. dependency-cruiser enforces 3 rules in the pre-commit hook and in CI:
+The API is split by feature module: `catalogue` first, then `lists` and `accounts`. Each module exposes one small interface. Kysely is imported only inside modules and `src/db/`, which holds the connection, migrations and seed. dependency-cruiser enforces 3 rules in the pre-commit hook and in CI:
 
 1. `apps/web` never imports `apps/api`.
 2. Routes never import the database.
@@ -20,6 +20,7 @@ We chose this because one feature lives in one folder, and a rule that a machine
 
 ## Consequences
 
+- The app factory creates the database connection and passes it to each module. It may import `db/client.ts` and nothing else from the database.
 - Phase 1 builds only `catalogue`, with one function: get one release group.
 - The private-list owner check (S12) lives inside the `lists` module's queries. Routes cannot bypass it.
 - Rule 1 rules out Hono's RPC client, which imports the API's types into the web app. See ADR 0012.
