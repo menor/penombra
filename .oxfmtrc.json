@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": ["**/*.md", "data-check/**", "pnpm-lock.yaml"],
+  "overrides": [{ "files": ["*.{js,mjs,cjs,ts,mts,cts,tsx}"], "options": { "singleQuote": true } }]
+}
