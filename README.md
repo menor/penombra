@@ -27,6 +27,10 @@ Planned, not built. My reasons are in [`CONTEXT.md`](CONTEXT.md).
 - A Model Context Protocol (MCP) server with tools scoped to the signed-in user.
 - Vitest, Playwright, GitHub Actions and Sentry.
 
+## Server
+
+1 OVHcloud VPS runs Penombra ([ADR 0008](docs/adr/0008-one-ovhcloud-vps-for-all-projects.md)). To build it from scratch, run `bash server/wizard.sh` on a laptop. The wizard walks through the console steps, runs [`server/setup.sh`](server/setup.sh) on the server and sets the GitHub secrets. Both are safe to rerun.
+
 ## Licence
 
 Code: [MIT](LICENSE).
