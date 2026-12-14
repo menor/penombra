@@ -1,0 +1,17 @@
+# The image and the Compose stack
+
+Measured on 14 December 2026 for issue #70, with Docker 29.10.1 on an Intel Mac. Reproduce with `pnpm stack:up`.
+
+| Check | Result |
+|---|---|
+| Smoke test before the stack existed | 2 of 2 failed: connection refused |
+| Smoke test against the stack, from empty volumes | 2 of 2 passed |
+| `pnpm stack:up` from empty volumes, build layers cached | 16.6 s |
+| Image size, `docker save` and gzip | 91.4 MB |
+| Node version and user in the image | 26.15.0, `node` |
+| `.env` files in the image | 0. The image sets only `NODE_ENV`, `PORT` and `WEB_ROOT` |
+| Published ports | Caddy on 80 and 443. Ports 3000 and 5432 refuse connections |
+| JavaScript through Caddy | Compressed with zstd |
+| `SITE_ADDRESS=localhost` | HTTPS answers 200 over HTTP/2 with a local certificate. HTTP redirects to it |
+| Missing `POSTGRES_PASSWORD`, `PENOMBRA_IMAGE` or `SITE_ADDRESS` | Compose refuses to start |
+| Stopping the Penombra container | 0.2 s with `init: true`, 3.3 s without |

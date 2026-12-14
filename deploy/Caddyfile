@@ -1,0 +1,5 @@
+# A domain name gets HTTPS with an automatic certificate. An http:// address gets plain HTTP.
+{$SITE_ADDRESS} {
+	encode
+	reverse_proxy penombra:3000
+}

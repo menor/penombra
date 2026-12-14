@@ -1,0 +1,12 @@
+# Allow only what the Dockerfile needs, so no secret or local file reaches the image.
+*
+!apps
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+**/node_modules
+**/dist
+**/.env*
+**/*.tsbuildinfo
+**/*.test.ts
