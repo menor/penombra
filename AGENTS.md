@@ -23,7 +23,8 @@ Machines check these rules: no `any`, no non-null assertion and at most 300 line
 
 ## Work rules
 
-- Branching: 1 issue, 1 branch (`gh issue develop <N> --checkout`), 1 squash-merged PR into `main`. Never commit to `main`. Why: ADR 0001.
+- Branching: 1 issue, 1 branch (`gh issue develop <N>`), 1 squash-merged PR into `main`. Never commit to `main`. Why: ADR 0001.
+- Worktrees: 1 issue, 1 git worktree in `.claude/worktrees/<N>`. Never switch the branch of the main checkout: other sessions share it. Steps: `.agents/skills/yo-implement/SKILL.md`.
 - Commits and pull requests: `.agents/skills/yo-commit/SKILL.md` and `.agents/skills/yo-pr/SKILL.md`.
 - This repo is public. Never commit email addresses or other personal details.
 

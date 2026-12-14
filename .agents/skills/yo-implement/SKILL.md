@@ -8,7 +8,17 @@ Implement the work described by the user in the spec or tickets.
 
 If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Start on the ticket's branch. If it is already checked out, stay on it. Otherwise run `git checkout main && git pull`, then `gh issue develop <N> --checkout --base main`. Use another base only when the user names one, or when the ticket depends on a branch that has not merged yet. Never work on `main` (`docs/adr/0001-github-flow-squash-merge.md`).
+Work in the ticket's own git worktree. Other sessions share the main checkout, so never switch its branch. If you are already in the ticket's worktree, stay there. If `git worktree list` shows one, enter it. Otherwise create it from the repo root:
+
+```bash
+branch=$(gh issue develop <N> --base main | grep -oE '[^/]+$')
+git fetch origin
+git worktree add .claude/worktrees/<N> "$branch"
+```
+
+Use another base only when the user names one, or when the ticket depends on a branch that has not merged yet. If the branch already exists, skip `gh issue develop` and add the worktree from it.
+
+Enter the worktree: call the EnterWorktree tool with its `path` if you have that tool, or `cd` into it. Run `pnpm install`. Edit only files under the worktree. Never work on `main` (`docs/adr/0001-github-flow-squash-merge.md`).
 
 Take the test seams from the ticket or from its parent spec's testing decisions. They count as agreed: do not ask the user to confirm them again. Call the Skill tool with "mattpocock-skills:tdd" at those seams.
 
@@ -20,4 +30,4 @@ Commit your work following `.agents/skills/yo-commit/SKILL.md`.
 
 Then call the Skill tool with "mattpocock-skills:code-review", with the base branch as the fixed point. It reviews committed work only, which is why the commit comes first. Fix what it finds and commit the fixes the same way.
 
-Finish by opening a draft pull request following `.agents/skills/yo-pr/SKILL.md`. Report its link.
+Finish by opening a draft pull request following `.agents/skills/yo-pr/SKILL.md`. Report its link. Also give the command that removes the worktree after the merge: `git worktree remove .claude/worktrees/<N>`.

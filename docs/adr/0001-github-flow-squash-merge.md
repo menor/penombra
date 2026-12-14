@@ -5,7 +5,7 @@ date: 2026-11-18
 
 # GitHub flow with squash merge
 
-`main` is always deployable. Each issue gets one short-lived branch, created with `gh issue develop <N> --checkout`, and one pull request. Pull requests are squash-merged, so each one becomes a single commit on `main`, titled with the PR title in Conventional Commits format. We chose this because plan phases are already sized to merge alone, each agent works one issue in its own worktree, and small, fast merges keep conflicts low. The cost: the commits inside a PR do not reach `main`; they stay on the PR page.
+`main` is always deployable. Each issue gets one short-lived branch, created with `gh issue develop <N>`, and one pull request. Pull requests are squash-merged, so each one becomes a single commit on `main`, titled with the PR title in Conventional Commits format. We chose this because plan phases are already sized to merge alone, each agent works one issue in its own worktree, and small, fast merges keep conflicts low. The cost: the commits inside a PR do not reach `main`; they stay on the PR page.
 
 ## Considered options
 

@@ -10,7 +10,7 @@ One commit is one change a reviewer can read, revert or cherry-pick alone.
 
 ## Steps
 
-1. **Inspect.** If the current branch is `main`, stop: create the issue branch with `gh issue develop <N> --checkout`, or ask which issue this work belongs to (see `docs/adr/0001-github-flow-squash-merge.md`). Then run `git status`, `git diff`, `git diff --cached` and `git log --oneline -10`. Read `AGENTS.md` or `CLAUDE.md` for the verification command.
+1. **Inspect.** If the current branch is `main`, stop: create the issue's branch and worktree (see `.agents/skills/yo-implement/SKILL.md`), or ask which issue this work belongs to (see `docs/adr/0001-github-flow-squash-merge.md`). Then run `git status`, `git diff`, `git diff --cached` and `git log --oneline -10`. Read `AGENTS.md` or `CLAUDE.md` for the verification command.
 
 2. **Group.** Split the changes into the fewest commits that keep unrelated concerns apart. Rules:
    - Never mix app code with agent tooling (skills, `AGENTS.md`, `CLAUDE.md`, agent workflows).
