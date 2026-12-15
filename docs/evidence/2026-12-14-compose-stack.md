@@ -12,6 +12,7 @@ Measured on 14 December 2026 for issue #70, with Docker 29.10.1 on an Intel Mac.
 | Node version and user in the image | 26.15.0, `node` |
 | `.env` files in the image | 0. The image sets only `NODE_ENV`, `PORT` and `WEB_ROOT` |
 | Published ports | Caddy on 80 and 443. Ports 3000 and 5432 refuse connections |
+| Networks | Caddy cannot resolve `postgres`. PostgreSQL cannot resolve outside names |
 | JavaScript through Caddy | Compressed with zstd |
 | `SITE_ADDRESS=localhost` | HTTPS answers 200 over HTTP/2 with a local certificate. HTTP redirects to it |
 | Missing `POSTGRES_PASSWORD`, `PENOMBRA_IMAGE` or `SITE_ADDRESS` | Compose refuses to start |
