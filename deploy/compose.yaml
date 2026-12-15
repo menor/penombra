@@ -18,6 +18,10 @@ services:
       # Keeps the certificates when the container is replaced.
       - caddy-data:/data
     networks: [edge]
+    # Caddy needs only the right to listen on ports 80 and 443.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
     depends_on:
       penombra:
         condition: service_healthy
@@ -28,6 +32,10 @@ services:
     # Node ignores the stop signal as process 1, so each deploy would wait until Docker kills it.
     init: true
     networks: [edge, data]
+    # The API writes no files and needs no Linux capabilities.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       DATABASE_URL: postgres://penombra:${POSTGRES_PASSWORD:?}@postgres:5432/penombra
     healthcheck:
