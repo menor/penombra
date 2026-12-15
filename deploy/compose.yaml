@@ -37,7 +37,10 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
-      DATABASE_URL: postgres://penombra:${POSTGRES_PASSWORD:?}@postgres:5432/penombra
+      DATABASE_URL: postgres://penombra@postgres:5432/penombra
+      # Kept out of the URL, where a `/` or `@` would make it invalid. pg reads PGPASSWORD
+      # when the URL has no password.
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
     healthcheck:
       test:
         - CMD

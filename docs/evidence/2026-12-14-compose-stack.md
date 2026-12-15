@@ -14,6 +14,7 @@ Measured on 14 December 2026 for issue #70, with Docker 29.10.1 on an Intel Mac.
 | Published ports | Caddy on 80 and 443. Ports 3000 and 5432 refuse connections |
 | Networks | Caddy cannot resolve `postgres`. PostgreSQL cannot resolve outside names |
 | Container rights | The API runs as user 1000 with 0 capabilities and a read-only filesystem. Caddy keeps 1 capability, to listen on ports 80 and 443. Both refuse new privileges |
+| Password `ab/c+d=@x%y` | Before: the API refused to start, `Invalid URL`. After: smoke tests pass. A wrong password turns the health check to 503 |
 | JavaScript through Caddy | Compressed with zstd |
 | `SITE_ADDRESS=localhost` | HTTPS answers 200 over HTTP/2 with a local certificate. HTTP redirects to it |
 | Missing `POSTGRES_PASSWORD`, `PENOMBRA_IMAGE` or `SITE_ADDRESS` | Compose refuses to start |
