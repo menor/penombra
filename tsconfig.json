@@ -6,5 +6,5 @@
     "lib": ["es2024"],
     "types": ["node"]
   },
-  "include": ["*.ts", "scripts", "apps/web/vite.config.ts"]
+  "include": ["*.ts", "e2e", "scripts", "apps/web/vite.config.ts"]
 }

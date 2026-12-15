@@ -1,0 +1,37 @@
+# One image with the API and the built web app. The API serves both.
+# It holds no secrets: settings come from the environment at start.
+FROM node:26-alpine AS workspace
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+# The pnpm version comes from package.json, so it is pinned in 1 place.
+RUN npm install --global "$(node --print "require('./package.json').packageManager")"
+
+# `--ignore-scripts` skips the git hooks, which need a repository.
+FROM workspace AS web
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @penombra/web
+COPY tsconfig.base.json ./
+COPY apps/web apps/web
+RUN pnpm --filter @penombra/web build
+
+FROM workspace AS api
+RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter @penombra/api
+
+# Alpine's own Node package: 36 MB gzipped against 91 MB on node:26-slim, with fewer
+# known vulnerabilities. It ships English locale data only, and no npm.
+FROM alpine:3.25
+RUN apk add --no-cache 'nodejs~26' && adduser -D -H -u 1000 node
+ENV NODE_ENV=production PORT=3000 WEB_ROOT=../web/dist
+WORKDIR /app/apps/api
+# apps/api/node_modules links into /app/node_modules, so both keep their paths.
+COPY --from=api /app/node_modules /app/node_modules
+COPY --from=api /app/apps/api/node_modules node_modules
+COPY apps/api/package.json ./
+COPY apps/api/src src
+# For the one-off steps: src/db/run-migrate.ts and src/db/run-seed.ts.
+COPY apps/api/migrations migrations
+COPY apps/api/fixtures fixtures
+COPY --from=web /app/apps/web/dist /app/apps/web/dist
+USER node
+CMD ["node", "src/index.ts"]
