@@ -71,6 +71,7 @@ The scope says where the change lives. Use one of: `catalogue`, `lists`, `accoun
 
 - Only when the summary does not explain the why.
 - Wrap at 72 characters. One blank line after the summary.
+- Never start a body line with `word:`, such as `node:26-slim`. With `--trailer`, git reads that paragraph as footers: it rewrites the line to `node: 26-slim` and joins the footers to it. commitlint then checks it as a footer.
 - Explain why and the previous behaviour. The diff already shows what.
 
 ### Footers
