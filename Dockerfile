@@ -1,6 +1,6 @@
 # One image with the API and the built web app. The API serves both.
 # It holds no secrets: settings come from the environment at start.
-FROM node:26-slim AS workspace
+FROM node:26-alpine AS workspace
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
@@ -18,7 +18,10 @@ RUN pnpm --filter @penombra/web build
 FROM workspace AS api
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter @penombra/api
 
-FROM node:26-slim
+# Alpine's own Node package: 36 MB gzipped against 91 MB on node:26-slim, with fewer
+# known vulnerabilities. It ships English locale data only, and no npm.
+FROM alpine:3.25
+RUN apk add --no-cache 'nodejs~26' && adduser -D -H -u 1000 node
 ENV NODE_ENV=production PORT=3000 WEB_ROOT=../web/dist
 WORKDIR /app/apps/api
 # apps/api/node_modules links into /app/node_modules, so both keep their paths.
