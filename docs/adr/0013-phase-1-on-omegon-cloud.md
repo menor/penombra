@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-16
+date: 2026-12-17
 ---
 
 # Phase 1 on Omegon Cloud, with the VPS as the way back
@@ -9,8 +9,8 @@ Penombra's Phase 1 runs on Omegon Cloud, a Swedish container host in an invite-o
 
 `plan.md` sets 3 conditions for a switch. One is met: deploys from GitHub Actions, through one HTTP request. Two are not: there is no paid tier to compare with the €10 cap, and PostgreSQL is set up by hand on request. We move anyway because Phase 1 holds only data we can rebuild, early access costs €0, and there is no server to build or patch before the first public URL. The cost: no uptime guarantee, no guaranteed backups, and accounts can be closed with 14 days' notice during early access.
 
-- **Migrations and fixture.** The container runs both at start, before the API accepts requests. CI can't reach the database. If a migration fails, the container exits and the healthcheck never passes. Both steps are safe to rerun.
-- **Healthcheck.** `/api/health`, which answers 200 only when the database does.
+- **Migrations and fixture.** The container runs both at start, before the API accepts requests. CI can't reach the database. If a migration fails, the container exits and the site stays down until a fix or an older image is deployed. Both steps are safe to rerun. Ticket: [#103](https://github.com/menor/penombra/issues/103).
+- **Healthcheck.** `/api/health`, which answers 200 only when the database does. It keeps traffic away from a broken version. It does not keep the old version running.
 - **Settings.** `DATABASE_URL` and other runtime secrets live in the Omegon console. GitHub holds the deploy key and the build's secrets.
 - **Compression.** The API compresses responses, because Omegon does not ([#102](https://github.com/menor/penombra/issues/102)).
 - **Data rule.** Only data we can rebuild lives on Omegon until a restore is tested: the fixture now, the catalogue import later. No real member data.
@@ -32,20 +32,26 @@ Any one of these starts the move back. The wizard, the setup script and `deploy/
 
 ## Consequences
 
-- During a deploy the old version may serve while the new one migrates. Each migration must work with the code before it.
+- Each deploy causes about 12 seconds of downtime, measured twice on 17 December 2026 with the healthcheck on. Omegon removes the old container before it creates the new one. #73 measures it again with migrations at start.
+- A version that fails to start leaves the site down, because the old one is already gone. This follows from the host's answer and the deploy log. It was not tested.
+- The host plans to keep the old version serving until the new one is ready. From then on, each migration must work with the code before it.
 - Going back to an older image does not undo a migration (ADR 0010).
-- A redeploy caused at least 10 seconds of 503 errors with no healthcheck set. #73 measures it again with the healthcheck on.
 - CI has no SSH access, so the disk check in #73 needs another way or goes away.
-- The nightly backup in #75 assumes a server with a timer. It needs a new design or waits for the VPS.
+- The nightly backup in #75 assumes a server with a timer. The host takes no backups today and offers encrypted ones by email. Email won't fit the 1.5 to 3 GB estimate, so #75 needs a new design or waits for the VPS.
 - Phase 2 needs a way to run the catalogue import from inside the space.
 - Production runs no Caddy container. The local stack and the smoke test still use it.
+
+## Answered by the host, 17 December 2026
+
+- The database is on persistent storage, with no backups today.
+- The old version does not keep serving when a new one fails.
+- Running migrations at container start is fine.
 
 ## Open until the host answers
 
 Accept this ADR only when these are settled. A "no" to the first or the last one reopens the decision.
 
-- PostgreSQL 18, with `pg_trgm` available.
-- Whether the database is on persistent storage, and whether it is backed up.
-- Whether the old version keeps serving when a new one never passes its healthcheck.
+- PostgreSQL 18, with `pg_trgm` available. The host promised both. Neither is confirmed.
+- Whether the database user may create tables and extensions.
 - The storage limit and the expected price.
 - Whether a non-commercial project fits the "business and professional use" term. ADR 0007 relies on Penombra staying non-commercial.
