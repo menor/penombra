@@ -29,8 +29,6 @@ services:
   penombra:
     image: ${PENOMBRA_IMAGE:?}
     restart: unless-stopped
-    # Node ignores the stop signal as process 1, so each deploy would wait until Docker kills it.
-    init: true
     networks: [edge, data]
     # The API writes no files and needs no Linux capabilities.
     read_only: true

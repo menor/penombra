@@ -7,6 +7,7 @@ import { createCatalogue } from './modules/catalogue/index.ts';
 import { healthRoutes } from './routes/health.ts';
 import { releaseGroupRoutes } from './routes/release-groups.ts';
 
+/** Call `closeDatabase` once the app serves no more requests. */
 export function createApp(config: Config) {
   const db = createDatabase(config.databaseUrl);
 
@@ -37,5 +38,5 @@ export function createApp(config: Config) {
   // A missing built file is a 404, so a broken page shows up in logs and monitors.
   app.all('/assets/*', (c) => c.notFound());
   app.use(serveStatic({ root: config.webRoot, path: 'index.html' }));
-  return app;
+  return { app, closeDatabase: () => db.destroy() };
 }
