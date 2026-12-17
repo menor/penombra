@@ -49,8 +49,6 @@ The first point comes from a query on the database, the rest from the host.
 - The old version does not keep serving when a new one fails.
 - Running migrations at container start is fine.
 
-## Open until the host answers
-
-Accept this ADR only when this is settled.
+## Unknown until Phase 2
 
 - The storage limit and the expected price.
