@@ -41,17 +41,18 @@ Any one of these starts the move back. The wizard, the setup script and `deploy/
 - Phase 2 needs a way to run the catalogue import from inside the space.
 - Production runs no Caddy container. The local stack and the smoke test still use it.
 
-## Answered by the host, 17 December 2026
+## Settled on 17 December 2026
 
+The first point comes from a query on the database, the rest from the host.
+
+- PostgreSQL 18.7, with `pg_trgm` 1.6 installed. The database user may create tables and extensions.
 - The database is on persistent storage, with no backups today.
 - The old version does not keep serving when a new one fails.
 - Running migrations at container start is fine.
 
 ## Open until the host answers
 
-Accept this ADR only when these are settled. A "no" to the first or the last one reopens the decision.
+Accept this ADR only when these are settled. A "no" to the last one reopens the decision.
 
-- PostgreSQL 18, with `pg_trgm` available. The host promised both. Neither is confirmed.
-- Whether the database user may create tables and extensions.
 - The storage limit and the expected price.
 - Whether a non-commercial project fits the "business and professional use" term. ADR 0007 relies on Penombra staying non-commercial.
