@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { expect, onTestFinished, test } from 'vitest';
 import { createApp } from './app.ts';
 import { parseConfig } from './config.ts';
@@ -89,6 +90,9 @@ async function createAppWithWebFiles() {
   await writeFile(join(webRoot, 'index.html'), '<title>Entry page</title>');
   await mkdir(join(webRoot, 'assets'));
   await writeFile(join(webRoot, 'assets/main.js'), 'console.log("main");');
+  // Large enough that compressing them saves bytes.
+  await writeFile(join(webRoot, 'assets/large.js'), 'console.log("large");\n'.repeat(200));
+  await writeFile(join(webRoot, 'assets/large.css'), 'body { color: black; }\n'.repeat(200));
   return createApp({ ...config, webRoot });
 }
 
@@ -133,5 +137,30 @@ test.each(['/', '/release-groups/some-id'])(
     const response = await (await createAppWithWebFiles()).request(path);
 
     expect(response.headers.get('cache-control')).toBe('no-cache');
+  },
+);
+
+test.each(['/assets/large.js', '/assets/large.css', '/api/openapi.json'])(
+  '%s is gzipped only for a client that accepts gzip, with the same content',
+  async (path) => {
+    const appWithWebFiles = await createAppWithWebFiles();
+
+    const plain = await appWithWebFiles.request(path);
+    expect(plain.status).toBe(200);
+    expect(plain.headers.get('content-encoding')).toBeNull();
+    const plainBody = Buffer.from(await plain.arrayBuffer());
+
+    const gzipped = await appWithWebFiles.request(path, {
+      headers: { 'Accept-Encoding': 'gzip' },
+    });
+    expect(gzipped.status).toBe(200);
+    expect(gzipped.headers.get('content-encoding')).toBe('gzip');
+    const gzippedBody = Buffer.from(await gzipped.arrayBuffer());
+    expect(gzippedBody.length).toBeLessThan(plainBody.length);
+    expect(gunzipSync(gzippedBody).equals(plainBody)).toBe(true);
+
+    // Without this header, a cache could serve the gzipped version to a client that can't read it.
+    expect(plain.headers.get('vary')).toBe('Accept-Encoding');
+    expect(gzipped.headers.get('vary')).toBe('Accept-Encoding');
   },
 );
