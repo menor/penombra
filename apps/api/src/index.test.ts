@@ -36,7 +36,7 @@ async function startSlowDatabase() {
 
 /** Runs the API in its own process, as a host does. Resolves once it listens. */
 async function startApi(apiDatabaseUrl: string) {
-  // Below the range that systems hand out, so no other process takes the port first.
+  // Below the range that systems hand out, so a clash is unlikely.
   const port = randomInt(20_000, 30_000);
   const api = spawn(process.execPath, ['src/index.ts'], {
     cwd: new URL('..', import.meta.url),
@@ -52,7 +52,7 @@ async function startApi(apiDatabaseUrl: string) {
 test('a request in progress at SIGTERM gets its full response, then the API exits', async () => {
   const database = await startSlowDatabase();
   const api = await startApi(database.url);
-  const pending = fetch(api.url + releaseGroupPath).then((response) => response.json());
+  const pending = fetch(api.url + releaseGroupPath);
   await database.queryHeld;
 
   api.stop();
@@ -60,7 +60,10 @@ test('a request in progress at SIGTERM gets its full response, then the API exit
   await vi.waitFor(() => expect(fetch(`${api.url}/api/openapi.json`)).rejects.toThrow());
   database.release();
 
-  expect(await pending).toMatchObject({ title: 'Everyday Is Kill' });
+  const response = await pending;
+  expect(await response.json()).toMatchObject({ title: 'Everyday Is Kill' });
+  // Tells a client or proxy to send its next request elsewhere.
+  expect(response.headers.get('connection')).toBe('close');
   const answeredAt = performance.now();
   expect(await api.exitCode).toBe(0);
   // The client keeps its connection open for more requests. The API does not wait for it.
