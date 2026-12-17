@@ -15,7 +15,7 @@ test('building the app with a missing setting throws, naming the setting', () =>
 });
 
 const config = parseConfig(process.env);
-const app = createApp(config);
+const { app } = createApp(config);
 
 test('a malformed MusicBrainz ID returns 400', async () => {
   const response = await app.request('/api/release-groups/not-a-musicbrainz-id');
@@ -26,7 +26,7 @@ test('a malformed MusicBrainz ID returns 400', async () => {
 test('health returns 503 with the database unreachable', async () => {
   // Nothing listens on port 1.
   const databaseUrl = 'postgres://penombra@127.0.0.1:1/penombra';
-  const response = await createApp({ ...config, databaseUrl }).request('/api/health');
+  const response = await createApp({ ...config, databaseUrl }).app.request('/api/health');
 
   expect(response.status).toBe(503);
 });
@@ -39,7 +39,7 @@ test('health returns 503 when the database accepts a connection, then goes silen
   const { port } = server.address() as AddressInfo;
 
   const databaseUrl = `postgres://penombra@127.0.0.1:${port}/penombra`;
-  const response = await createApp({ ...config, databaseUrl }).request('/api/health');
+  const response = await createApp({ ...config, databaseUrl }).app.request('/api/health');
 
   expect(response.status).toBe(503);
 });
@@ -93,7 +93,7 @@ async function createAppWithWebFiles() {
   // Large enough that compressing them saves bytes.
   await writeFile(join(webRoot, 'assets/large.js'), 'console.log("large");\n'.repeat(200));
   await writeFile(join(webRoot, 'assets/large.css'), 'body { color: black; }\n'.repeat(200));
-  return createApp({ ...config, webRoot });
+  return createApp({ ...config, webRoot }).app;
 }
 
 test('the home page and built files of the web app are served', async () => {
