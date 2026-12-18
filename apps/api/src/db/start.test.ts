@@ -4,7 +4,10 @@ import { once } from 'node:events';
 import { sql } from 'kysely';
 import { expect, onTestFinished, test } from 'vitest';
 import { parseConfig } from '../config.ts';
-import { createDatabase } from './client.ts';
+import { createDatabase, type Database } from './client.ts';
+
+// Tests apps/api/start.sh, the container's start command. It lives in src/db/ because only
+// this folder may touch the database (docs/adr/0011-api-modules-by-feature-with-enforced-boundaries.md).
 
 const { databaseUrl } = parseConfig(process.env);
 
@@ -37,12 +40,24 @@ async function start(apiDatabaseUrl: string) {
   let log = '';
   api.stdout.on('data', (chunk) => (log += chunk));
   api.stderr.on('data', (chunk) => (log += chunk));
-  const exited = once(api, 'exit').then(([code]) => ({ exitCode: code as number | null }));
-  const listening = new Promise<{ exitCode: null }>((resolve) => {
-    api.stdout.on('data', () => log.includes('API listening') && resolve({ exitCode: null }));
+  const exited = once(api, 'exit').then(() => api.exitCode);
+  const listening = new Promise<null>((resolve) => {
+    api.stdout.on('data', () => log.includes('API listening') && resolve(null));
   });
-  const { exitCode } = await Promise.race([exited, listening]);
-  return { exitCode, log: () => log, url: `http://127.0.0.1:${port}`, stop: () => api.kill() };
+  const exitCode = await Promise.race([exited, listening]);
+  /** Resolves once the process has exited and closed its database connections. */
+  const stop = async () => {
+    api.kill();
+    await exited;
+  };
+  return { exitCode, log: () => log, url: `http://127.0.0.1:${port}`, stop };
+}
+
+/** A database that the start command has already prepared once. */
+async function createPreparedDatabase() {
+  const database = await createEmptyDatabase();
+  await (await start(database.url)).stop();
+  return database;
 }
 
 test('on an empty database, it creates the tables and loads the fixture, then listens', async () => {
@@ -62,14 +77,12 @@ test('on an empty database, it creates the tables and loads the fixture, then li
 });
 
 test('a restart on a prepared database succeeds and changes no rows', async () => {
-  const database = await createEmptyDatabase();
+  const database = await createPreparedDatabase();
   // Each write gives a row a new xmin, even when its values stay the same.
   const rowVersions = () =>
     sql<{ mbid: string; xmin: string }>`select mbid, xmin from release_group order by mbid`
       .execute(database.db)
       .then(({ rows }) => rows);
-  const first = await start(database.url);
-  first.stop();
   const before = await rowVersions();
 
   const second = await start(database.url);
@@ -79,27 +92,35 @@ test('a restart on a prepared database succeeds and changes no rows', async () =
   expect(await rowVersions()).toEqual(before);
 });
 
+async function refuseAllRows(db: Database) {
+  await sql`delete from release_group`.execute(db);
+  await sql`alter table release_group add constraint refuse_all check (false)`.execute(db);
+}
+
 test.for([
   {
     step: 'a migration',
-    // 0001 creates this table, so it fails.
-    breakDatabase: sql`create table release_group (mbid uuid)`,
+    async createBrokenDatabase() {
+      const database = await createEmptyDatabase();
+      // 0001 creates this table, so it fails.
+      await sql`create table release_group (mbid uuid)`.execute(database.db);
+      return database;
+    },
     error: /relation "release_group" already exists/,
   },
   {
     step: 'the fixture',
-    breakDatabase: sql`
-      create table kysely_migration (name varchar(255) primary key, timestamp varchar(255) not null);
-      insert into kysely_migration values ('0001_create_release_group.sql', '2026-12-18');
-      create table release_group (mbid uuid primary key, title text, first_release_year integer,
-        constraint refuse_all check (false))`,
+    async createBrokenDatabase() {
+      const database = await createPreparedDatabase();
+      await refuseAllRows(database.db);
+      return database;
+    },
     error: /violates check constraint "refuse_all"/,
   },
 ])(
   'if $step fails, it logs the error and exits with an error, never listening',
-  async ({ breakDatabase, error }) => {
-    const database = await createEmptyDatabase();
-    await breakDatabase.execute(database.db);
+  async ({ createBrokenDatabase, error }) => {
+    const database = await createBrokenDatabase();
 
     const api = await start(database.url);
 
@@ -111,9 +132,7 @@ test.for([
 );
 
 test('an older version starts on a database that a newer version migrated', async () => {
-  const database = await createEmptyDatabase();
-  const first = await start(database.url);
-  first.stop();
+  const database = await createPreparedDatabase();
   // A rollback: the database holds a migration that this version does not know.
   await sql`insert into kysely_migration values ('9999_from_a_newer_version.sql', '2026-12-18')`.execute(
     database.db,

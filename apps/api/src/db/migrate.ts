@@ -24,6 +24,7 @@ export async function migrate(db: Database): Promise<string[]> {
   const migrator = new Migrator({ db, provider: sqlFiles });
   // After a rollback the database holds migrations that this version doesn't know.
   // `migrateToLatest` then refuses to run, so skip it when there is nothing to do.
+  // It still refuses a version with a migration of its own to run: deploys go forward only.
   const known = await migrator.getMigrations();
   if (known.every(({ executedAt }) => executedAt)) return [];
   const { error, results = [] } = await migrator.migrateToLatest();
