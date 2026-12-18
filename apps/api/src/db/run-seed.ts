@@ -1,4 +1,4 @@
-// Run with `pnpm db:seed`.
+// Run with `pnpm db:seed`, and by start.sh when the container starts.
 import { parseConfig } from '../config.ts';
 import { createDatabase } from './client.ts';
 import { seed } from './seed.ts';

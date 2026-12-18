@@ -21,7 +21,12 @@ const sqlFiles: MigrationProvider = {
 
 /** Runs each new migration and returns the names of those that ran. */
 export async function migrate(db: Database): Promise<string[]> {
-  const { error, results = [] } = await new Migrator({ db, provider: sqlFiles }).migrateToLatest();
+  const migrator = new Migrator({ db, provider: sqlFiles });
+  // After a rollback the database holds migrations that this version doesn't know.
+  // `migrateToLatest` then refuses to run, so skip it when there is nothing to do.
+  const known = await migrator.getMigrations();
+  if (known.every(({ executedAt }) => executedAt)) return [];
+  const { error, results = [] } = await migrator.migrateToLatest();
   if (error) throw error;
   return results.map(({ migrationName }) => migrationName);
 }

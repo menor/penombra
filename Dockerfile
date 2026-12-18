@@ -29,9 +29,10 @@ COPY --from=api /app/node_modules /app/node_modules
 COPY --from=api /app/apps/api/node_modules node_modules
 COPY apps/api/package.json ./
 COPY apps/api/src src
-# For the one-off steps: src/db/run-migrate.ts and src/db/run-seed.ts.
+# start.sh runs the migrations and loads the fixture before the API listens.
+COPY apps/api/start.sh ./
 COPY apps/api/migrations migrations
 COPY apps/api/fixtures fixtures
 COPY --from=web /app/apps/web/dist /app/apps/web/dist
 USER node
-CMD ["node", "src/index.ts"]
+CMD ["sh", "start.sh"]
