@@ -73,14 +73,14 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 
 **Phase 0. Decisions (1 to 2 days)** Done 27 November 2026.
 - ~~Confirm MusicBrainz data licence and Cover Art Archive terms for a public site.~~ Done: ADR 0007.
-- Pick: ~~database access library.~~ Done: ADR 0010. ~~Node framework.~~ Done: ADR 0009. ~~MCP SDK.~~ Done: `CONTEXT.md` table. ~~Hosting provider.~~ Done: ADR 0008.
+- Pick: ~~database access library.~~ Done: ADR 0010. ~~Node framework.~~ Done: ADR 0009. ~~MCP SDK.~~ Done: `CONTEXT.md` table. ~~Hosting provider.~~ Done: ADR 0008, superseded by ADR 0013.
 - ~~Write the first five ADRs in `docs/adr/`.~~ Done: ADRs 0001 to 0010.
 - ~~Exit: decisions written down. Name chosen.~~ Passed.
 
 **Phase 1. Walking skeleton (3 to 4 days)**
 - Repo, TypeScript API, PostgreSQL, empty TanStack Router app, one page that reads one row.
 - GitHub Actions: typecheck, test, deploy. Sentry connected.
-- One Dockerfile builds the API and the app. The image deploys to the VPS. It also runs on Omegon Cloud as a trial (open item 5).
+- One Dockerfile builds the API and the app. The image deploys to Omegon Cloud (ADR 0013). The VPS stays the way back.
 - Exit: public URL shows a row from the database. Green badge.
 
 **Phase 2. Data (4 to 5 days)**
@@ -125,7 +125,7 @@ Total: about 5 to 6 weeks of full-time work. The earlier 3 to 4 week guess assum
 ## Open items
 
 1. ~~Name.~~ Settled: Penombra. Handles `penombra` on GitHub, Bluesky and Instagram are taken. `.com`, `.app`, `.dev`, `.net`, `.xyz`, `.studio`, `.io` are registered. `.org`, `.club`, `.cat` looked free on 12 Nov 2026 (unconfirmed). `.fm`, `.co` and `.es` were not checkable. Custom domain is optional. Default: a subdomain of `menor.pro`.
-2. ~~Hosting provider and monthly budget.~~ Settled: one OVHcloud VPS-1, cap €10 a month with VAT. See ADR 0008.
+2. ~~Hosting provider and monthly budget.~~ Settled: Omegon Cloud, free during early access. See ADR 0013. It supersedes ADR 0008: one OVHcloud VPS-1, cap €10 a month with VAT, now the way back.
 3. ~~Exact licence terms for MusicBrainz data and covers.~~ Checked 25 November 2026, see ADR 0007. Still open: whether a third-party site may show Cover Art Archive images.
 4. Whether to add a Redis search cache. Only if it shows in the latency numbers.
-5. Trial Omegon Cloud (https://omegon.cloud) next to the VPS. It is Swedish container hosting in an invite-only beta. Switch only if a paid tier fits the ADR 0008 cost cap, includes managed PostgreSQL and deploys from GitHub Actions. A switch needs a new ADR that supersedes ADR 0008.
+5. ~~Trial Omegon Cloud (https://omegon.cloud) next to the VPS.~~ Settled: Phase 1 runs there, before every switch condition was met. Reasons and the triggers to go back: ADR 0013.
