@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR 0013
 date: 2026-11-26
 ---
 
 # One OVHcloud VPS for Penombra and later projects
+
+Superseded on 18 December 2026: Phase 1 runs on Omegon Cloud ([ADR 0013](0013-phase-1-on-omegon-cloud.md)). This VPS stays the way back, and its wizard and setup script stay in the repo.
 
 Penombra runs on one OVHcloud VPS-1 in Germany: 2 vCores, 4 GB RAM, 40 GB NVMe, billed monthly at €4.49 (€5.34 with 19% VAT). The same server runs the API, PostgreSQL and the static single-page app, all on one origin, `penombra.menor.pro`. Later projects share the server. The monthly cap is €10 including VAT for everything on it. Prices checked on 26 November 2026 in the OVHcloud public catalogue. Options and sources: [research note](https://github.com/menor/penombra/blob/research/hosting/research/hosting.md).
 
