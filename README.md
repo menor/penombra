@@ -14,11 +14,11 @@ The live site is a walking skeleton: 1 thin path through every layer.
 - The data comes from PostgreSQL, through my own application programming interface (API) ([route](apps/api/src/routes/release-groups.ts), [query](apps/api/src/modules/catalogue/index.ts)).
 - The database holds 20 real release groups, not the full catalogue ([fixture](apps/api/fixtures/release-groups.json)).
 - The [health endpoint](https://penombra.menor.pro/api/health) reports the database state and the running commit ([code](apps/api/src/routes/health.ts)).
-- Each merge to `main` deploys. Then 3 browser tests run against the live site ([workflow](.github/workflows/check.yml), [tests](e2e/smoke.test.ts)).
+- Each merge to `main` deploys. Then 4 browser tests run against the live site ([workflow](.github/workflows/check.yml), [tests](e2e/smoke.test.ts)).
 
 ## Status
 
-**Phase 1 of 8: walking skeleton.** Error tracking is still open in this phase ([#74](https://github.com/menor/penombra/issues/74)). The phases, exit checks and success criteria are in [`plan.md`](plan.md). I update this section at the end of each phase.
+**Phase 1 of 8: walking skeleton.** The phases, exit checks and success criteria are in [`plan.md`](plan.md). I update this section at the end of each phase.
 
 Later phases will add filters by tag, year, country and label. Fans will keep public or private lists. Claude will query the catalogue and a member's lists.
 
@@ -32,6 +32,7 @@ Later phases will add filters by tag, year, country and label. Fans will keep pu
 - **API types:** generated from the OpenAPI document. A stale file fails the pipeline ([types](apps/web/src/api/schema.gen.ts), [ADR 0012](docs/adr/0012-api-types-generated-from-openapi.md)).
 - **Module boundaries:** 3 rules, checked on each commit ([rules](.dependency-cruiser.cjs), [ADR 0011](docs/adr/0011-api-modules-by-feature-with-enforced-boundaries.md)).
 - **Tests:** Vitest for the API, Playwright for the browser ([API tests](apps/api/src/app.test.ts), [browser tests](e2e/smoke.test.ts)).
+- **Error tracking:** Sentry, for the API and the web app, with no personal data ([evidence](docs/evidence/2026-12-21-sentry.md)).
 - **Pipeline:** GitHub Actions checks, builds and deploys ([workflow](.github/workflows/check.yml)).
 
 ### Planned, not built
@@ -40,7 +41,6 @@ Later phases will add filters by tag, year, country and label. Fans will keep pu
 - PostgreSQL full-text and trigram search ([ADR 0005](docs/adr/0005-postgresql-search-without-search-engine.md)).
 - Lists and sign-in ([ADR 0006](docs/adr/0006-server-sessions-for-guests-and-members.md)).
 - A Model Context Protocol (MCP) server, so Claude can query the data ([`CONTEXT.md`](CONTEXT.md#decisions-without-an-adr)).
-- Sentry for error tracking ([#74](https://github.com/menor/penombra/issues/74)).
 
 ## How I build it
 
