@@ -10,6 +10,8 @@ Read these before doing anything:
 
 More context: data limits in `data-check/README.md`, decisions in `docs/adr/`, judgement rules in `CODING_STANDARDS.md`. Agent skills and how to fork one: `.agents/skills/README.md`. Plans: `docs/plans/`, one folder per plan, made with `/yo-create-plan`.
 
+How a merge reaches production, where settings live and how to roll back: `docs/deploy.md`.
+
 ## Verify your work
 
 - `pnpm install`: sets up the workspace and the git hooks. Node 26 (`.nvmrc`).
