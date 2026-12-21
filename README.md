@@ -1,35 +1,94 @@
 # Penombra
 
-A visual catalogue of synthwave and darkwave, built on MusicBrainz data. Penombra is Catalan for half-light.
+[![check](https://github.com/menor/penombra/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/menor/penombra/actions/workflows/check.yml?query=branch%3Amain)
 
-Fans will browse releases by tag, year, country and label, and keep public or private lists. Claude will query the catalogue and a user's lists through an MCP server. My goal: anyone can try it in 1 click, with no account.
+A visual catalogue of synthwave and darkwave, built on MusicBrainz data. It is in progress. Penombra is Catalan for half-light.
+
+**Live: [penombra.menor.pro](https://penombra.menor.pro)**. No account needed.
+
+## What works today
+
+The live site is a walking skeleton: 1 thin path through every layer.
+
+- The home page shows 1 release group: its title, year and MusicBrainz identifier ([page](apps/web/src/routes/release-groups.$mbid.tsx)).
+- The data comes from PostgreSQL, through my own application programming interface (API) ([route](apps/api/src/routes/release-groups.ts), [query](apps/api/src/modules/catalogue/index.ts)).
+- The database holds 20 real release groups, not the full catalogue ([fixture](apps/api/fixtures/release-groups.json)).
+- The [health endpoint](https://penombra.menor.pro/api/health) reports the database state and the running commit ([code](apps/api/src/routes/health.ts)).
+- Each merge to `main` deploys. Then 3 browser tests run against the live site ([workflow](.github/workflows/check.yml), [tests](e2e/smoke.test.ts)).
 
 ## Status
 
-**Phase 1 of 8: walking skeleton. There is no public app yet.** The phases, their exit checks and the success criteria are in [`plan.md`](plan.md). I update this section at the end of each phase.
+**Phase 1 of 8: walking skeleton.** Error tracking is still open in this phase ([#74](https://github.com/menor/penombra/issues/74)). The phases, exit checks and success criteria are in [`plan.md`](plan.md). I update this section at the end of each phase.
 
-## What to look at today
+Later phases will add filters by tag, year, country and label. Fans will keep public or private lists. Claude will query the catalogue and a member's lists.
 
-- **The data check.** Before choosing the scope, I sampled the MusicBrainz API with 5 scripts. Results: 26 of 26 sampled releases had a date, 1 of 26 had a producer or mixer credit, and 78% of 69 artists had a Bandcamp link. The credit result made me cut a planned feature. Scripts, raw output and limits: [`data-check/`](data-check/README.md).
-- **Decisions.** I write an architecture decision record (ADR) with its trade-off for each hard-to-reverse decision: [`docs/adr/`](docs/adr/). 1 so far. The product context and the options I rejected are in [`CONTEXT.md`](CONTEXT.md).
-- **How I work.**
-  - 1 GitHub issue, 1 branch, 1 squash-merged pull request into `main` ([ADR 0001](docs/adr/0001-github-flow-squash-merge.md)).
-  - Every pull request lists its evidence, its merge risk and what it left out.
-  - Commit messages and pull request titles follow Conventional Commits, checked by commitlint in a git hook and in CI.
-  - I build it with AI agents. Their instructions live in [`.agents/skills/`](.agents/skills/): planning, committing and opening pull requests.
+## Stack
 
-## Planned stack
+### Running today
 
-Planned, not built. My reasons are in [`CONTEXT.md`](CONTEXT.md).
+- **Web app:** React, TanStack Router, TanStack Query, Tailwind and TypeScript ([`package.json`](apps/web/package.json), [architecture decision record (ADR) 0003](docs/adr/0003-single-page-app-with-tanstack-router.md)).
+- **API:** Hono and TypeScript on Node 26 ([`app.ts`](apps/api/src/app.ts), [ADR 0009](docs/adr/0009-hono-for-the-api.md)).
+- **Database:** PostgreSQL 18, with Kysely and plain migration files ([migrations](apps/api/migrations/), [ADR 0010](docs/adr/0010-kysely-on-pg-with-sql-migrations.md)).
+- **API types:** generated from the OpenAPI document. A stale file fails the pipeline ([types](apps/web/src/api/schema.gen.ts), [ADR 0012](docs/adr/0012-api-types-generated-from-openapi.md)).
+- **Module boundaries:** 3 rules, checked on each commit ([rules](.dependency-cruiser.cjs), [ADR 0011](docs/adr/0011-api-modules-by-feature-with-enforced-boundaries.md)).
+- **Tests:** Vitest for the API, Playwright for the browser ([API tests](apps/api/src/app.test.ts), [browser tests](e2e/smoke.test.ts)).
+- **Pipeline:** GitHub Actions checks, builds and deploys ([workflow](.github/workflows/check.yml)).
 
-- React, TanStack Router, TanStack Query, Tailwind and TypeScript, as a single-page app.
-- A separate TypeScript REST API, with PostgreSQL full-text and trigram search.
-- A Model Context Protocol (MCP) server with tools scoped to the signed-in user.
-- Vitest, Playwright, GitHub Actions and Sentry.
+### Planned, not built
 
-## Server
+- The full catalogue, imported from the MusicBrainz data dumps ([ADR 0002](docs/adr/0002-own-postgresql-from-musicbrainz-dumps.md)).
+- PostgreSQL full-text and trigram search ([ADR 0005](docs/adr/0005-postgresql-search-without-search-engine.md)).
+- Lists and sign-in ([ADR 0006](docs/adr/0006-server-sessions-for-guests-and-members.md)).
+- A Model Context Protocol (MCP) server, so Claude can query the data ([`CONTEXT.md`](CONTEXT.md#decisions-without-an-adr)).
+- Sentry for error tracking ([#74](https://github.com/menor/penombra/issues/74)).
 
-Penombra will run on 1 OVHcloud virtual private server (VPS, [ADR 0008](docs/adr/0008-one-ovhcloud-vps-for-all-projects.md)). To build it from scratch, run `bash server/wizard.sh` on a laptop. The wizard walks through the console steps, runs [`server/setup.sh`](server/setup.sh) on the server and sets the GitHub secrets. Both are safe to rerun.
+## How I build it
+
+I build Penombra with AI coding agents. Their instructions live in [`.agents/skills/`](.agents/skills/). Some are adapted from other authors, and each has a credits file ([example](.agents/skills/yo-pr/CREDITS.md)).
+
+1. I make each hard-to-reverse decision. Agents help me record it as an ADR.
+2. An agent splits a spec into GitHub issues. I approve the split.
+3. An agent builds each issue in its own git worktree. It reviews its work, then opens a draft pull request.
+4. GitHub Actions runs 5 required checks on every pull request.
+5. I read the code and the description, then merge. Sometimes I ask Claude for a tutorial on the change ([example](https://github.com/menor/penombra/pull/106#issuecomment-7801025234)).
+
+- 1 issue, 1 branch, 1 squash-merged pull request ([ADR 0001](docs/adr/0001-github-flow-squash-merge.md)).
+- Since [#58](https://github.com/menor/penombra/pull/58), each pull request lists its evidence, merge risk and omissions.
+- commitlint checks Conventional Commits in a [git hook](lefthook.yml) and in [GitHub Actions](.github/workflows/commitlint.yml).
+
+## Run it locally
+
+You need Git, Docker, Node 26 and pnpm.
+
+```bash
+git clone https://github.com/menor/penombra.git
+cd penombra
+pnpm install
+pnpm db:up       # start PostgreSQL in Docker
+pnpm db:migrate  # create the tables
+pnpm db:seed     # load 20 release groups
+pnpm dev         # start the API and the web app
+```
+
+Open <http://localhost:5173>. The API uses port 3000 and PostgreSQL uses port 5432.
+
+`pnpm check` runs the format, lint, type, boundary, line-limit and API tests.
+
+## What to look at
+
+- **The data check.** Before choosing the scope, I sampled the MusicBrainz API with 5 scripts. 26 of 26 sampled releases had a date. 1 of 26 had a producer or mixer credit. 78% of 69 artists had a Bandcamp link. The credit result made me cut a planned feature. Scripts, raw output and limits: [`data-check/`](data-check/README.md).
+- **Decisions.** There are 13 ADRs so far, each with its trade-off: [`docs/adr/`](docs/adr/). The product context and the options I rejected are in [`CONTEXT.md`](CONTEXT.md).
+
+## Hosting
+
+Phase 1 runs on Omegon Cloud, a container host in beta ([ADR 0013](docs/adr/0013-phase-1-on-omegon-cloud.md)).
+
+- GitHub Actions builds 1 image per commit and tests it. It then asks Omegon to run that image ([script](deploy/omegon.sh)).
+- The container runs the migrations before the API starts ([`start.sh`](apps/api/start.sh)).
+- Each deploy takes the site down for a short time. I measured 32 seconds on 21 December 2026 ([#73](https://github.com/menor/penombra/issues/73)).
+- Rollback is a manual step ([`docs/deploy.md`](docs/deploy.md)).
+
+An OVHcloud virtual private server (VPS) stays as the way back. It is not ordered yet. Its [wizard](server/wizard.sh), [setup script](server/setup.sh) and [stack file](deploy/compose.yaml) stay in this repo.
 
 ## Licence
 
