@@ -1,0 +1,25 @@
+name: uptime
+
+# Requests the health endpoint every 15 minutes. GitHub emails the maintainer when a run fails.
+on:
+  schedule:
+    # Off the full hour, when GitHub delays or drops scheduled runs most.
+    - cron: 7,22,37,52 * * * *
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      # A deploy took the site down for about 12 s (ADR 0013), so it tries 5 times, 15 s apart.
+      - name: Expect a 200 from the health endpoint
+        run: |
+          for attempt in 1 2 3 4 5; do
+            status=$(curl --silent --show-error --max-time 10 --output /dev/null \
+              --write-out '%{http_code}' https://penombra.menor.pro/api/health) || true
+            echo "Attempt $attempt: $status"
+            if [ "$status" = 200 ]; then exit 0; fi
+            if [ "$attempt" -lt 5 ]; then sleep 15; fi
+          done
+          exit 1

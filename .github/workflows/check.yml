@@ -6,6 +6,7 @@ name: check
 # `smoke` builds the image and tests the Compose stack in a browser.
 # The ruleset on main requires all 4.
 # `publish` runs on main only. It pushes the image that `smoke` tested.
+# `deploy` runs after `publish`. It puts that image on Omegon Cloud and tests the public site.
 on:
   pull_request:
   push:
@@ -80,6 +81,9 @@ jobs:
 
   smoke:
     runs-on: ubuntu-latest
+    env:
+      # `pnpm stack:up` builds this into the image. The smoke test expects the site to report it.
+      RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -124,3 +128,42 @@ jobs:
           TOKEN: ${{ github.token }}
         run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
       - run: docker push "$IMAGE"
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      RELEASE: ${{ github.sha }}
+      BASE_URL: https://penombra.menor.pro
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Before the deploy, so a failed install can't leave a new version untested.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      # Runs can finish out of order. An older commit must not replace a newer one.
+      - name: Check that this is still the newest commit on main
+        id: newest
+        # `bash` turns on pipefail, so a failed lookup fails the job.
+        shell: bash
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" = "$RELEASE" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not deployed: main has moved on to $head, which gets its own deploy"
+          fi
+      - name: Deploy to Omegon Cloud
+        if: steps.newest.outputs.deploy == 'true'
+        env:
+          OMEGON_DEPLOY_KEY: ${{ secrets.OMEGON_DEPLOY_KEY }}
+        run: bash deploy/omegon.sh "$RELEASE"
+      # No automatic rollback. To go back by hand: docs/deploy.md.
+      - name: Test the public site
+        if: steps.newest.outputs.deploy == 'true'
+        run: pnpm test:smoke
