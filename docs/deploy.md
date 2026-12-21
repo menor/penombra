@@ -17,12 +17,15 @@ The web app's Sentry address is not a setting: CI builds `SENTRY_DSN_WEB` into t
 
 ## Prove that errors reach Sentry
 
-`read -rs` shows no prompt. The answer is 500 with the right secret and 404 without it:
+Run these one at a time. `read -rs` shows no prompt, and would take the next pasted line as the secret:
 
 ```bash
 read -rs TEST_ERROR_SECRET
-curl --request POST --header @<(printf 'X-Test-Error-Secret: %s' "$TEST_ERROR_SECRET") https://penombra.menor.pro/api/test-error
+url=https://penombra.menor.pro/api/test-error
+curl -X POST -H @<(echo "X-Test-Error-Secret: $TEST_ERROR_SECRET") $url
 ```
+
+"Internal Server Error" means it worked. "404 Not Found" means the secret is wrong.
 
 "Test error, raised on purpose" then shows in `penombra-api`, with the commit hash as its release.
 
