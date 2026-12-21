@@ -1,19 +1,81 @@
 # Deploy
 
-Every merge to `main` deploys. The `deploy` job in `.github/workflows/check.yml` runs `deploy/omegon.sh` with the commit hash, then the smoke test against `https://penombra.menor.pro`. It skips a commit that is no longer the newest on `main`. Why Omegon Cloud: [ADR 0013](adr/0013-phase-1-on-omegon-cloud.md).
+Every merge to `main` deploys to <https://penombra.menor.pro>, with no manual step. It runs on Omegon Cloud. Why: [ADR 0013](adr/0013-phase-1-on-omegon-cloud.md).
+
+## From merge to traffic
+
+```mermaid
+flowchart TD
+  merge[Merge to main] --> check & database & bundle & smoke
+  check & database & bundle & smoke --> publish
+  publish -->|push the tested image| registry[(GitHub Container Registry)]
+  publish --> deploy
+  deploy -->|commit hash| api[Omegon deploy API]
+  api --> stop[Old container stops, the site goes down]
+  registry -->|pull| start
+  stop --> start[New container: migrate, load fixture, start API]
+  start --> health{Does /api/health answer 200?}
+  health -->|yes| traffic[Traffic reaches the new version]
+  health -->|no| down[The site stays down]
+  traffic --> test[deploy runs the smoke test on the public site]
+```
+
+1. A merge starts 4 checks in [`check.yml`](../.github/workflows/check.yml). They run at the same time.
+2. `publish` pushes the image that `smoke` tested to `ghcr.io/menor/penombra`. The tag is the commit hash.
+3. `deploy` runs [`deploy/omegon.sh`](../deploy/omegon.sh), which sends that hash to Omegon's deploy API. Omegon answers 204 before the new version serves.
+4. Omegon stops the old container, then starts the new one. Traffic waits until `/api/health` answers 200, which needs a working database.
+5. The script asks the public site for its commit hash, for up to 180 seconds. Then the smoke test runs against the site.
+
+`deploy` skips a commit that is no longer the newest on `main`. That newer commit gets its own deploy.
+
+Each deploy takes the site down. The outage was 32 seconds on 21 December 2026, and the first deploy took 3 minutes from merge to tested ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
+
+## What each job proves
+
+| Job | Runs on | A pass proves |
+|---|---|---|
+| `check` | Pull requests and `main` | Format, lint, types, module boundaries, line limit and Vitest tests pass |
+| `database` | Pull requests and `main` | Migrations and the fixture load into an empty database. The generated files are current |
+| `bundle` | Pull requests and `main` | The web app builds and its route tree is current. It reports the JavaScript size, and never fails on it |
+| `smoke` | Pull requests and `main` | The image builds, starts and passes the browser tests behind Caddy |
+| `publish` | `main` only | The tested image is in the registry |
+| `deploy` | `main` only | The public site runs this commit and passes the browser tests |
+
+A pull request can merge only when the first 4 pass, plus `commitlint`, which checks the commit messages and the title.
 
 ## Settings
 
-The API stops at startup and names the setting when one is missing or invalid. Set a new one in the Omegon console before the merge that needs it. Otherwise the site goes down.
+The container stops at startup and names the setting when one is missing or invalid ([`config.ts`](../apps/api/src/config.ts)). Set a new one in the Omegon console before the merge that needs it. Otherwise the site goes down.
 
-| Setting | Where it is set |
-|---|---|
-| `PORT`, `WEB_ROOT`, `RELEASE` | The image |
-| `DATABASE_URL` | Omegon console |
-| `SENTRY_DSN` | Omegon console. The `penombra-api` project. GitHub holds the same value as `SENTRY_DSN_API` |
-| `TEST_ERROR_SECRET` | Omegon console. Same value as the GitHub secret |
+| Setting | Where it lives | Used by |
+|---|---|---|
+| `PORT`, `WEB_ROOT`, `RELEASE` | The image ([`Dockerfile`](../Dockerfile)). `RELEASE` is the commit hash | The API |
+| `DATABASE_URL` | Omegon console | Migrations, fixture and API |
+| `SENTRY_DSN` | Omegon console. The `penombra-api` project. GitHub holds a copy as `SENTRY_DSN_API`, which no workflow reads | The API |
+| `TEST_ERROR_SECRET` | Omegon console. GitHub holds a copy, which no workflow reads | The API |
+| `OMEGON_DEPLOY_KEY` | GitHub secret | `deploy` |
+| `SENTRY_DSN_WEB` | GitHub secret. Built into the web app, so it is public | `smoke`, on `main` only |
+| `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | GitHub secrets. They upload the source maps to `penombra-web` and stay out of the image | `smoke`, on `main` only |
 
-The web app's Sentry address is not a setting: CI builds `SENTRY_DSN_WEB` into the image on `main`. The same build uploads the source maps to `penombra-web`. A failed upload fails the build, so nothing deploys.
+A failed source map upload fails the build, so nothing deploys.
+
+The image name and the healthcheck path are also set in the Omegon console. Saving a setting there starts a deploy.
+
+## Migrations and the fixture
+
+Both run at every container start, before the API listens ([`start.sh`](../apps/api/start.sh)). CI can't reach the database. A restart runs only new migrations and rewrites no unchanged fixture rows.
+
+If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). The old container is already gone, so the site stays down and `deploy` turns red. Merge a fix or roll back.
+
+The fixture step goes away when the Phase 2 import fills the catalogue.
+
+## Why the repo keeps Caddy and `compose.yaml`
+
+Production uses neither: Omegon handles HTTPS and the domain. [`deploy/compose.yaml`](../deploy/compose.yaml) runs the image with Caddy and PostgreSQL for 3 other uses:
+
+- `pnpm stack:up` runs the whole stack on your machine.
+- The `smoke` job tests the image with the same command.
+- It is the way back to a virtual private server, if Omegon stops fitting (ADR 0013).
 
 ## Prove that errors reach Sentry
 
@@ -31,7 +93,7 @@ curl -X POST -H @<(echo "X-Test-Error-Secret: $TEST_ERROR_SECRET") $url
 
 ## Roll back
 
-Nothing rolls back on its own. A red `deploy` job means the site may be down or broken.
+Nothing rolls back on its own. A red `deploy` job means the site may be down or broken. These steps were tried once, on 21 December 2026 ([result](https://github.com/menor/penombra/issues/73#issuecomment-7907511794)).
 
 1. Pick the commit to go back to. Its `publish` job must have passed, or no image exists and the site goes down:
 
@@ -56,4 +118,15 @@ Limits:
 
 ## Uptime check
 
-`.github/workflows/uptime.yml` requests `/api/health` every 15 minutes, with 5 tries. A failed run sends an email. GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.
+[`uptime.yml`](../.github/workflows/uptime.yml) should request `/api/health` every 15 minutes, with 5 tries. GitHub had not started a single run by 21 December 2026, so nothing watches the site between deploys yet ([#73](https://github.com/menor/penombra/issues/73)). GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.
+
+## Not verified
+
+| Unknown | As of |
+|---|---|
+| A version that fails to start on Omegon. The host says the old one does not keep serving. Only local tests cover the failure | 18 December 2026 |
+| A migration file whose second statement fails ([evidence](evidence/2026-12-14-multi-statement-migration.md)) | 14 December 2026 |
+| Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
+| `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
+| A scheduled `uptime` run, and the email when one fails | 21 December 2026 |
+| Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |

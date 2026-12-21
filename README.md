@@ -86,9 +86,10 @@ Phase 1 runs on Omegon Cloud, a container host in beta ([ADR 0013](docs/adr/0013
 - GitHub Actions builds 1 image per commit and tests it. It then asks Omegon to run that image ([script](deploy/omegon.sh)).
 - The container runs the migrations before the API starts ([`start.sh`](apps/api/start.sh)).
 - Each deploy takes the site down for a short time. I measured 32 seconds on 21 December 2026 ([#73](https://github.com/menor/penombra/issues/73)).
-- Rollback is a manual step ([`docs/deploy.md`](docs/deploy.md)).
+- Rollback is a manual step.
+- The full path from merge to production, with a diagram: [`docs/deploy.md`](docs/deploy.md).
 
-An OVHcloud virtual private server (VPS) stays as the way back. It is not ordered yet. Its [wizard](server/wizard.sh), [setup script](server/setup.sh) and [stack file](deploy/compose.yaml) stay in this repo.
+The route to an OVHcloud virtual private server (VPS) is deferred. It stays as the way back, and the server is not ordered. Its [wizard](server/wizard.sh), [setup script](server/setup.sh) and [stack file](deploy/compose.yaml) stay in this repo.
 
 ## Licence
 
