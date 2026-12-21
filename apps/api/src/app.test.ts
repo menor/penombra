@@ -77,10 +77,11 @@ test('an unknown MusicBrainz ID returns 404', async () => {
   expect(await response.json()).toEqual({ error: 'Release group not found' });
 });
 
-test('health returns 200 with the database up', async () => {
-  const response = await app.request('/api/health');
+test('health returns 200 with the database up, and names the running release', async () => {
+  const response = await createApp({ ...config, release: 'abc123' }).app.request('/api/health');
 
   expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ database: 'up', release: 'abc123' });
 });
 
 /** A stand-in for the output of `pnpm build`, so these tests need no build. */

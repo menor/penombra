@@ -1,6 +1,8 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 
-const Health = z.object({ database: z.enum(['up', 'down']) }).openapi('Health');
+const Health = z
+  .object({ database: z.enum(['up', 'down']), release: z.string() })
+  .openapi('Health');
 
 const getHealth = createRoute({
   method: 'get',
@@ -17,8 +19,11 @@ const getHealth = createRoute({
   },
 });
 
-export function healthRoutes(isDatabaseUp: () => Promise<boolean>) {
+/** A deploy reads `release` to tell the new version from the old one. */
+export function healthRoutes(isDatabaseUp: () => Promise<boolean>, release: string) {
   return new OpenAPIHono().openapi(getHealth, async (c) =>
-    (await isDatabaseUp()) ? c.json({ database: 'up' }, 200) : c.json({ database: 'down' }, 503),
+    (await isDatabaseUp())
+      ? c.json({ database: 'up', release }, 200)
+      : c.json({ database: 'down', release }, 503),
   );
 }

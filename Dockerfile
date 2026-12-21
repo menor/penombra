@@ -34,5 +34,8 @@ COPY apps/api/start.sh ./
 COPY apps/api/migrations migrations
 COPY apps/api/fixtures fixtures
 COPY --from=web /app/apps/web/dist /app/apps/web/dist
+# The commit hash, passed by CI. Last, because each commit changes it and ends the layer cache here.
+ARG RELEASE=local
+ENV RELEASE=$RELEASE
 USER node
 CMD ["sh", "start.sh"]

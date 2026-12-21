@@ -110,6 +110,7 @@ export interface components {
     Health: {
       /** @enum {string} */
       database: 'up' | 'down';
+      release: string;
     };
     ReleaseGroup: {
       /** Format: uuid */

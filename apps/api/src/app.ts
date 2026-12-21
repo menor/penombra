@@ -16,7 +16,7 @@ export function createApp(config: Config) {
   app.use(compress());
   app.route(
     '/api',
-    healthRoutes(() => isDatabaseUp(db)),
+    healthRoutes(() => isDatabaseUp(db), config.release),
   );
   app.route('/api', releaseGroupRoutes(createCatalogue(db)));
   app.doc31('/api/openapi.json', {

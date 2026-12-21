@@ -12,9 +12,12 @@
           "database": {
             "type": "string",
             "enum": ["up", "down"]
+          },
+          "release": {
+            "type": "string"
           }
         },
-        "required": ["database"]
+        "required": ["database", "release"]
       },
       "ReleaseGroup": {
         "type": "object",
