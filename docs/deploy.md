@@ -1,6 +1,6 @@
 # Deploy
 
-Every merge to `main` deploys to <https://penombra.menor.pro>, with no manual step. It runs on Omegon Cloud. Why: [ADR 0013](adr/0013-phase-1-on-omegon-cloud.md).
+Every merge to `main` deploys to <https://penombra.menor.pro>, with no manual step. The one exception: a commit that is no longer the newest. The site runs on Omegon Cloud. Why: [architecture decision record (ADR) 0013](adr/0013-phase-1-on-omegon-cloud.md).
 
 ## From merge to traffic
 
@@ -28,7 +28,7 @@ flowchart TD
 
 `deploy` skips a commit that is no longer the newest on `main`. That newer commit gets its own deploy.
 
-Each deploy takes the site down. The outage was 32 seconds on 21 December 2026, and the first deploy took 3 minutes from merge to tested ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
+Each deploy takes the site down. On 21 December 2026 the outage was about 32 seconds. Merge to passed smoke test took about 3 minutes ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
 
 ## What each job proves
 
@@ -39,7 +39,7 @@ Each deploy takes the site down. The outage was 32 seconds on 21 December 2026, 
 | `bundle` | Pull requests and `main` | The web app builds and its route tree is current. It reports the JavaScript size, and never fails on it |
 | `smoke` | Pull requests and `main` | The image builds, starts and passes the browser tests behind Caddy |
 | `publish` | `main` only | The tested image is in the registry |
-| `deploy` | `main` only | The public site runs this commit and passes the browser tests |
+| `deploy` | `main` only | The public site runs this commit and passes the browser tests. If it skipped an older commit, a pass proves neither |
 
 A pull request can merge only when the first 4 pass, plus `commitlint`, which checks the commit messages and the title.
 
@@ -49,13 +49,15 @@ The container stops at startup and names the setting when one is missing or inva
 
 | Setting | Where it lives | Used by |
 |---|---|---|
-| `PORT`, `WEB_ROOT`, `RELEASE` | The image ([`Dockerfile`](../Dockerfile)). `RELEASE` is the commit hash | The API |
+| `NODE_ENV`, `PORT`, `WEB_ROOT`, `RELEASE` | The image ([`Dockerfile`](../Dockerfile)). `RELEASE` is the commit hash | The API |
 | `DATABASE_URL` | Omegon console | Migrations, fixture and API |
 | `SENTRY_DSN` | Omegon console. The `penombra-api` project. GitHub holds a copy as `SENTRY_DSN_API`, which no workflow reads | The API |
 | `TEST_ERROR_SECRET` | Omegon console. GitHub holds a copy, which no workflow reads | The API |
 | `OMEGON_DEPLOY_KEY` | GitHub secret | `deploy` |
 | `SENTRY_DSN_WEB` | GitHub secret. Built into the web app, so it is public | `smoke`, on `main` only |
 | `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | GitHub secrets. They upload the source maps to `penombra-web` and stay out of the image | `smoke`, on `main` only |
+
+`publish` logs in to the registry with the token that GitHub creates for each run.
 
 A failed source map upload fails the build, so nothing deploys.
 
@@ -65,7 +67,7 @@ The image name and the healthcheck path are also set in the Omegon console. Savi
 
 Both run at every container start, before the API listens ([`start.sh`](../apps/api/start.sh)). CI can't reach the database. A restart runs only new migrations and rewrites no unchanged fixture rows.
 
-If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). The old container is already gone, so the site stays down and `deploy` turns red. Merge a fix or roll back.
+If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). By then the old container is gone. We expect the site to stay down and `deploy` to turn red, but have not tested it on Omegon. Merge a fix or roll back.
 
 The fixture step goes away when the Phase 2 import fills the catalogue.
 
@@ -93,7 +95,7 @@ curl -X POST -H @<(echo "X-Test-Error-Secret: $TEST_ERROR_SECRET") $url
 
 ## Roll back
 
-Nothing rolls back on its own. A red `deploy` job means the site may be down or broken. These steps were tried once, on 21 December 2026 ([result](https://github.com/menor/penombra/issues/73#issuecomment-7907511794)).
+Nothing rolls back on its own. A red `deploy` job means the site may be down or broken. Step 2 was tried once, on 21 December 2026, and the site answered 200 ([result](https://github.com/menor/penombra/issues/73#issuecomment-7907511794)).
 
 1. Pick the commit to go back to. Its `publish` job must have passed, or no image exists and the site goes down:
 
@@ -118,14 +120,15 @@ Limits:
 
 ## Uptime check
 
-[`uptime.yml`](../.github/workflows/uptime.yml) should request `/api/health` every 15 minutes, with 5 tries. GitHub had not started a single run by 21 December 2026, so nothing watches the site between deploys yet ([#73](https://github.com/menor/penombra/issues/73)). GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.
+[`uptime.yml`](../.github/workflows/uptime.yml) should request `/api/health` every 15 minutes, with 5 tries. GitHub had started 0 runs by 21 December 2026. Until it does, nothing watches the site between deploys ([#73](https://github.com/menor/penombra/issues/73)). GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.
 
 ## Not verified
 
 | Unknown | As of |
 |---|---|
-| A version that fails to start on Omegon. The host says the old one does not keep serving. Only local tests cover the failure | 18 December 2026 |
+| A version that fails to start on Omegon. Omegon says the old one does not keep serving. Only local tests cover the failure | 18 December 2026 |
 | A migration file whose second statement fails ([evidence](evidence/2026-12-14-multi-statement-migration.md)) | 14 December 2026 |
+| An older image on a database that a newer one migrated. Only a local test covers it | 21 December 2026 |
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
 | A scheduled `uptime` run, and the email when one fails | 21 December 2026 |
