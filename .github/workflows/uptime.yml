@@ -12,7 +12,7 @@ jobs:
   health:
     runs-on: ubuntu-latest
     steps:
-      # Each deploy takes the site down for a short time, so it tries 5 times over 60 seconds.
+      # A deploy took the site down for about 12 s (ADR 0013), so it tries 5 times, 15 s apart.
       - name: Expect a 200 from the health endpoint
         run: |
           for attempt in 1 2 3 4 5; do

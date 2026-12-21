@@ -133,10 +133,6 @@ jobs:
     if: github.event_name == 'push'
     needs: publish
     runs-on: ubuntu-latest
-    # 1 deploy at a time, so a smoke test never meets the next deploy's outage.
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
     env:
       RELEASE: ${{ github.sha }}
       BASE_URL: https://penombra.menor.pro
@@ -150,9 +146,24 @@ jobs:
       # Before the deploy, so a failed install can't leave a new version untested.
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --only-shell chromium
+      # Runs can finish out of order. An older commit must not replace a newer one.
+      - name: Check that this is still the newest commit on main
+        id: newest
+        # `bash` turns on pipefail, so a failed lookup fails the job.
+        shell: bash
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" = "$RELEASE" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not deployed: main has moved on to $head, which gets its own deploy"
+          fi
       - name: Deploy to Omegon Cloud
+        if: steps.newest.outputs.deploy == 'true'
         env:
           OMEGON_DEPLOY_KEY: ${{ secrets.OMEGON_DEPLOY_KEY }}
         run: bash deploy/omegon.sh "$RELEASE"
       # No automatic rollback. To go back by hand: docs/deploy.md.
-      - run: pnpm test:smoke
+      - name: Test the public site
+        if: steps.newest.outputs.deploy == 'true'
+        run: pnpm test:smoke

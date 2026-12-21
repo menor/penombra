@@ -1,6 +1,6 @@
 # Deploy
 
-Every merge to `main` deploys. The `deploy` job in `.github/workflows/check.yml` runs `deploy/omegon.sh` with the commit hash, then the smoke test against `https://penombra.menor.pro`. Why Omegon Cloud: [ADR 0013](adr/0013-phase-1-on-omegon-cloud.md).
+Every merge to `main` deploys. The `deploy` job in `.github/workflows/check.yml` runs `deploy/omegon.sh` with the commit hash, then the smoke test against `https://penombra.menor.pro`. It skips a commit that is no longer the newest on `main`. Why Omegon Cloud: [ADR 0013](adr/0013-phase-1-on-omegon-cloud.md).
 
 ## Roll back
 
@@ -9,7 +9,7 @@ Nothing rolls back on its own. A red `deploy` job means the site may be down or 
 1. Pick the commit to go back to. Its `publish` job must have passed, or no image exists and the site goes down:
 
    ```bash
-   gh run list --workflow check --branch main --status success
+   gh run list --workflow check --branch main --status success --json headSha,displayTitle,createdAt
    ```
 
 2. Deploy it with the full 40-character hash. The deploy key is in the Omegon console. `read -rs` shows no prompt and keeps the key out of the shell history:
@@ -26,3 +26,7 @@ Limits:
 
 - A rollback never undoes a migration ([ADR 0010](adr/0010-kysely-on-pg-with-sql-migrations.md)). The older image starts on the newer database, but its queries must still fit the tables.
 - Images up to `b1afc1c` don't report their release. For them the script deploys, then fails after 180 seconds. Check the site by hand.
+
+## Uptime check
+
+`.github/workflows/uptime.yml` requests `/api/health` every 15 minutes, with 5 tries. A failed run sends an email. GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.

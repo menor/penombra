@@ -4,7 +4,7 @@
 set -euo pipefail
 
 DEPLOY_API=https://deploy.api.omegon.cloud/v1
-HEALTH_URL=https://penombra.menor.pro/api/health
+HEALTH_URL=${BASE_URL:-https://penombra.menor.pro}/api/health
 WAIT_SECONDS=180
 
 release=${1:-}
