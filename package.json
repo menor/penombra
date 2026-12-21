@@ -22,7 +22,7 @@
     "db:migrate": "pnpm --filter @penombra/api db:migrate",
     "db:seed": "pnpm --filter @penombra/api db:seed",
     "stack": "docker compose --env-file deploy/.env.development --file deploy/compose.yaml",
-    "stack:up": "docker build --tag penombra:local . && pnpm stack run --rm penombra node src/db/run-migrate.ts && pnpm stack run --rm penombra node src/db/run-seed.ts && pnpm stack up --detach --wait",
+    "stack:up": "docker build --tag penombra:local . && pnpm stack up --detach --wait",
     "generate": "pnpm --filter @penombra/api run \"/^generate:/\" && pnpm --filter @penombra/web run \"/^generate:/\" && pnpm format"
   },
   "devDependencies": {
