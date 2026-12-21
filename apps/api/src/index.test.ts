@@ -103,10 +103,13 @@ test('a request that never finishes cannot hold the API open for 10 seconds', as
   await cutOff;
 }, 15_000);
 
-/** Asks the API to record a trace, which it otherwise does for 1 request in 10. */
-const sampledTrace = { 'Sentry-Trace': `${'a'.repeat(32)}-${'b'.repeat(16)}-1` };
+/** Sends enough requests that a 10% sample cannot miss them all: the odds are 1 in 10^9. */
+async function sendManyRequests(url: string, headers: Record<string, string>) {
+  const requests = Array.from({ length: 200 }, () => fetch(url, { headers }));
+  for (const response of await Promise.all(requests)) await response.text();
+}
 
-test('an error reaches Sentry with its release and trace, even just before a stop', async () => {
+test('an error reaches Sentry with its release, even just before a stop', async () => {
   const sentry = await startFakeSentry();
   const api = await startApi({
     SENTRY_DSN: sentry.dsn,
@@ -116,7 +119,7 @@ test('an error reaches Sentry with its release and trace, even just before a sto
 
   const response = await fetch(`${api.url}/api/test-error`, {
     method: 'POST',
-    headers: { ...sampledTrace, 'X-Test-Error-Secret': 'open-sesame' },
+    headers: { 'X-Test-Error-Secret': 'open-sesame' },
   });
   expect(response.status).toBe(500);
   api.stop();
@@ -124,7 +127,23 @@ test('an error reaches Sentry with its release and trace, even just before a sto
 
   expect(sentry.received()).toContain('Test error, raised on purpose');
   expect(sentry.received()).toContain('"release":"abc123"');
-  expect(sentry.received()).toContain('POST /api/test-error');
+});
+
+test('Sentry gets traces for some requests, and a caller cannot ask for more', async () => {
+  const sentry = await startFakeSentry();
+  const api = await startApi({ SENTRY_DSN: sentry.dsn });
+
+  // The last digit asks for a trace of every request.
+  await sendManyRequests(`${api.url}/api/no-such-route`, {
+    'Sentry-Trace': `${'a'.repeat(32)}-${'b'.repeat(16)}-1`,
+  });
+  api.stop();
+  await api.exitCode;
+
+  const traces = sentry.received().match(/"is_segment":true/g) ?? [];
+  expect(traces.length).toBeGreaterThan(0);
+  // 10% of 200 is 20. The odds of 60 or more by chance are under 1 in 10^9.
+  expect(traces.length).toBeLessThan(60);
 });
 
 test('Sentry gets no personal data from a request', async () => {
@@ -137,23 +156,25 @@ test('Sentry gets no personal data from a request', async () => {
     listText: 'Night drive 2',
     secret: 'open-sesame',
   };
+  const query = `?list=${encodeURIComponent(personalData.listText)}`;
+  const headers = {
+    'X-Test-Error-Secret': personalData.secret,
+    'X-Forwarded-For': personalData.ip,
+    Cookie: `session=${personalData.cookie}`,
+  };
 
-  await fetch(`${api.url}/api/test-error?list=${encodeURIComponent(personalData.listText)}`, {
+  await fetch(`${api.url}/api/test-error${query}`, {
     method: 'POST',
-    headers: {
-      ...sampledTrace,
-      'Content-Type': 'application/json',
-      'X-Test-Error-Secret': personalData.secret,
-      'X-Forwarded-For': personalData.ip,
-      Cookie: `session=${personalData.cookie}`,
-    },
+    headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: personalData.email, name: personalData.listText }),
   });
+  await sendManyRequests(`${api.url}/api/no-such-route${query}`, headers);
   api.stop();
   await api.exitCode;
 
-  // Proves that the event arrived, so the checks below mean something.
+  // Proves that an error and a trace arrived, so the checks below mean something.
   expect(sentry.received()).toContain('Test error, raised on purpose');
+  expect(sentry.received()).toContain('"is_segment":true');
   for (const value of Object.values(personalData)) {
     expect(sentry.received()).not.toContain(value);
     expect(sentry.received()).not.toContain(encodeURIComponent(value));

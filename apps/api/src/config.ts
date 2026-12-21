@@ -5,7 +5,8 @@ const Environment = z.object({
   PORT: z.coerce.number().int().min(1).max(65535),
   WEB_ROOT: z.string().min(1),
   RELEASE: z.string().min(1),
-  SENTRY_DSN: z.url({ protocol: /^https?$/ }),
+  // Sentry only logs a warning for an address without a key or a project number.
+  SENTRY_DSN: z.string().regex(/^https?:\/\/[^@/\s]+@[^/\s]+\/\d+$/),
   TEST_ERROR_SECRET: z.string().min(1),
 });
 

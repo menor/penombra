@@ -17,6 +17,12 @@ test.each(['DATABASE_URL', 'RELEASE', 'SENTRY_DSN', 'TEST_ERROR_SECRET'])(
   },
 );
 
+test('building the app with a Sentry address that has no key throws, naming the setting', () => {
+  const environment = { ...process.env, SENTRY_DSN: 'https://example.com' };
+
+  expect(() => createApp(parseConfig(environment))).toThrow('SENTRY_DSN');
+});
+
 const config = parseConfig(process.env);
 const { app } = createApp(config);
 

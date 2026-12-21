@@ -13,8 +13,9 @@ FROM workspace AS web
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @penombra/web
 COPY tsconfig.base.json ./
 COPY apps/web apps/web
-# The DSN is public: the browser needs it. The token uploads the source maps, and a secret
-# mount keeps it out of the image and its history. Without a token, nothing is uploaded.
+# The DSN is public: the browser needs it. The token uploads the source maps.
+# A secret mount keeps the token out of the image and its history.
+# Without a token, nothing is uploaded.
 ARG RELEASE=local
 ARG SENTRY_DSN_WEB
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \

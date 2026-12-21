@@ -4,7 +4,7 @@ Every merge to `main` deploys. The `deploy` job in `.github/workflows/check.yml`
 
 ## Settings
 
-The API stops at startup and names the setting when one is missing or invalid. Set a new one in the Omegon console before the merge that needs it, or the site goes down.
+The API stops at startup and names the setting when one is missing or invalid. Set a new one in the Omegon console before the merge that needs it. Otherwise the site goes down.
 
 | Setting | Where it is set |
 |---|---|

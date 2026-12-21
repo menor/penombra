@@ -13,6 +13,7 @@ export function startSentry() {
       ...defaults.filter(({ name }) => name !== 'Console' && name !== 'Breadcrumbs'),
       Sentry.breadcrumbsIntegration({ dom: false }),
     ],
+    // Keep in step with apps/api/src/sentry.ts.
     dataCollection: {
       userInfo: false,
       cookies: false,

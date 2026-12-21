@@ -1,5 +1,5 @@
-import { reactErrorHandler } from '@sentry/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { captureException, reactErrorHandler } from '@sentry/react';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,7 +9,10 @@ import './styles.css';
 
 startSentry();
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  // A page shows its own message when a request fails, so the error stops there.
+  queryCache: new QueryCache({ onError: (error) => captureException(error) }),
+});
 const router = createRouter({ routeTree });
 
 declare module '@tanstack/react-router' {
