@@ -84,6 +84,10 @@ jobs:
     env:
       # `pnpm stack:up` builds this into the image. The smoke test expects the site to report it.
       RELEASE: ${{ github.sha }}
+      # Empty in a pull request: only the image that goes live may write to Sentry.
+      SENTRY_DSN_WEB: ${{ github.event_name == 'push' && secrets.SENTRY_DSN_WEB || '' }}
+      SENTRY_ORG: ${{ github.event_name == 'push' && secrets.SENTRY_ORG || '' }}
+      SENTRY_AUTH_TOKEN: ${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -92,7 +96,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Without them the image would build, but web errors would never reach Sentry.
+      - name: Fail if a Sentry secret is missing
+        if: github.event_name == 'push'
+        run: ': "${SENTRY_DSN_WEB:?}" "${SENTRY_ORG:?}" "${SENTRY_AUTH_TOKEN:?}"'
       # The local commands, so CI proves they work on a fresh clone.
+      # On main, the build also uploads the source maps to Sentry.
       - run: pnpm stack:up
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm test:smoke

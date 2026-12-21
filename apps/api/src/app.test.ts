@@ -8,11 +8,14 @@ import { expect, onTestFinished, test } from 'vitest';
 import { createApp } from './app.ts';
 import { parseConfig } from './config.ts';
 
-test('building the app with a missing setting throws, naming the setting', () => {
-  const { DATABASE_URL: _, ...withoutDatabaseUrl } = process.env;
+test.each(['DATABASE_URL', 'RELEASE', 'SENTRY_DSN', 'TEST_ERROR_SECRET'])(
+  'building the app without %s throws, naming the setting',
+  (setting) => {
+    const environment = { ...process.env, [setting]: undefined };
 
-  expect(() => createApp(parseConfig(withoutDatabaseUrl))).toThrow('DATABASE_URL');
-});
+    expect(() => createApp(parseConfig(environment))).toThrow(setting);
+  },
+);
 
 const config = parseConfig(process.env);
 const { app } = createApp(config);
@@ -82,6 +85,26 @@ test('health returns 200 with the database up, and names the running release', a
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ database: 'up', release: 'abc123' });
+});
+
+test.each([
+  { name: 'no secret header', headers: undefined },
+  { name: 'a wrong secret', headers: { 'X-Test-Error-Secret': 'wrong' } },
+])('the test error route returns 404 with $name, like an unknown route', async ({ headers }) => {
+  const response = await app.request('/api/test-error', { method: 'POST', headers });
+  const unknown = await app.request('/api/no-such-route', { method: 'POST' });
+
+  expect(response.status).toBe(404);
+  expect(await response.text()).toBe(await unknown.text());
+});
+
+test('the test error route raises an error with the secret header', async () => {
+  const response = await createApp({ ...config, testErrorSecret: 'open sesame' }).app.request(
+    '/api/test-error',
+    { method: 'POST', headers: { 'X-Test-Error-Secret': 'open sesame' } },
+  );
+
+  expect(response.status).toBe(500);
 });
 
 /** A stand-in for the output of `pnpm build`, so these tests need no build. */

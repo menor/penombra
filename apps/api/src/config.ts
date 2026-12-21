@@ -5,15 +5,34 @@ const Environment = z.object({
   PORT: z.coerce.number().int().min(1).max(65535),
   WEB_ROOT: z.string().min(1),
   RELEASE: z.string().min(1),
+  SENTRY_DSN: z.url({ protocol: /^https?$/ }),
+  TEST_ERROR_SECRET: z.string().min(1),
 });
 
-/** `webRoot` is the folder with the built web app. `release` is the commit hash of the image. */
-export type Config = { databaseUrl: string; port: number; webRoot: string; release: string };
+export type Config = {
+  databaseUrl: string;
+  port: number;
+  /** The folder with the built web app. */
+  webRoot: string;
+  /** The commit hash of the image. */
+  release: string;
+  /** The address of the Sentry project that receives errors. */
+  sentryDsn: string;
+  /** Opens the test error route. */
+  testErrorSecret: string;
+};
 
 /** Throws an error that names each missing or invalid setting. */
 export function parseConfig(environment: NodeJS.ProcessEnv): Config {
   const result = Environment.safeParse(environment);
   if (!result.success) throw new Error(`Invalid settings:\n${z.prettifyError(result.error)}`);
-  const { DATABASE_URL, PORT, WEB_ROOT, RELEASE } = result.data;
-  return { databaseUrl: DATABASE_URL, port: PORT, webRoot: WEB_ROOT, release: RELEASE };
+  const settings = result.data;
+  return {
+    databaseUrl: settings.DATABASE_URL,
+    port: settings.PORT,
+    webRoot: settings.WEB_ROOT,
+    release: settings.RELEASE,
+    sentryDsn: settings.SENTRY_DSN,
+    testErrorSecret: settings.TEST_ERROR_SECRET,
+  };
 }

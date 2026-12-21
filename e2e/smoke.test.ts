@@ -22,3 +22,11 @@ test('a deep link to a client route loads the app, not a 404', async ({ page }) 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'BRUTALWAVE' })).toBeVisible();
 });
+
+test('the site serves no source maps', async ({ page, request }) => {
+  await page.goto('/');
+  const script = await page.locator('script[type=module]').first().getAttribute('src');
+
+  expect((await request.get(`${script}`)).status()).toBe(200);
+  expect((await request.get(`${script}.map`)).status()).toBe(404);
+});
