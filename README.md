@@ -26,7 +26,7 @@ Later phases will add filters by tag, year, country and label. Fans will keep pu
 
 ### Running today
 
-- **Web app:** React, TanStack Router, TanStack Query, Tailwind and TypeScript ([`package.json`](apps/web/package.json), [ADR 0003](docs/adr/0003-single-page-app-with-tanstack-router.md)).
+- **Web app:** React, TanStack Router, TanStack Query, Tailwind and TypeScript ([`package.json`](apps/web/package.json), [architecture decision record (ADR) 0003](docs/adr/0003-single-page-app-with-tanstack-router.md)).
 - **API:** Hono and TypeScript on Node 26 ([`app.ts`](apps/api/src/app.ts), [ADR 0009](docs/adr/0009-hono-for-the-api.md)).
 - **Database:** PostgreSQL 18, with Kysely and plain migration files ([migrations](apps/api/migrations/), [ADR 0010](docs/adr/0010-kysely-on-pg-with-sql-migrations.md)).
 - **API types:** generated from the OpenAPI document. A stale file fails the pipeline ([types](apps/web/src/api/schema.gen.ts), [ADR 0012](docs/adr/0012-api-types-generated-from-openapi.md)).
@@ -41,6 +41,20 @@ Later phases will add filters by tag, year, country and label. Fans will keep pu
 - Lists and sign-in ([ADR 0006](docs/adr/0006-server-sessions-for-guests-and-members.md)).
 - A Model Context Protocol (MCP) server, so Claude can query the data ([`CONTEXT.md`](CONTEXT.md#decisions-without-an-adr)).
 - Sentry for error tracking ([#74](https://github.com/menor/penombra/issues/74)).
+
+## How I build it
+
+I build Penombra with AI coding agents. Their instructions live in [`.agents/skills/`](.agents/skills/). Some are adapted from other authors, and each has a credits file ([example](.agents/skills/yo-pr/CREDITS.md)).
+
+1. I make each hard-to-reverse decision. Agents help me record it as an ADR.
+2. An agent splits a spec into GitHub issues. I approve the split.
+3. An agent builds each issue in its own git worktree. It reviews its work, then opens a draft pull request.
+4. GitHub Actions runs 5 required checks on every pull request.
+5. I read the code and the description, then merge. Sometimes I ask Claude for a tutorial on the change ([example](https://github.com/menor/penombra/pull/106#issuecomment-7801025234)).
+
+- 1 issue, 1 branch, 1 squash-merged pull request ([ADR 0001](docs/adr/0001-github-flow-squash-merge.md)).
+- Since [#58](https://github.com/menor/penombra/pull/58), each pull request lists its evidence, merge risk and omissions.
+- commitlint checks Conventional Commits in a [git hook](lefthook.yml) and in [GitHub Actions](.github/workflows/commitlint.yml).
 
 ## Run it locally
 
@@ -63,12 +77,7 @@ Open <http://localhost:5173>. The API uses port 3000 and PostgreSQL uses port 54
 ## What to look at
 
 - **The data check.** Before choosing the scope, I sampled the MusicBrainz API with 5 scripts. 26 of 26 sampled releases had a date. 1 of 26 had a producer or mixer credit. 78% of 69 artists had a Bandcamp link. The credit result made me cut a planned feature. Scripts, raw output and limits: [`data-check/`](data-check/README.md).
-- **Decisions.** I write an architecture decision record (ADR) for each hard-to-reverse decision. Each states its trade-off. There are 13 so far: [`docs/adr/`](docs/adr/). The product context and the options I rejected are in [`CONTEXT.md`](CONTEXT.md).
-- **How I work.**
-  - 1 GitHub issue, 1 branch, 1 squash-merged pull request into `main` ([ADR 0001](docs/adr/0001-github-flow-squash-merge.md)).
-  - Since [#58](https://github.com/menor/penombra/pull/58), every pull request lists its evidence and merge risk. It also lists what it left out.
-  - Commit messages and pull request titles follow Conventional Commits. commitlint checks them in a [git hook](lefthook.yml) and in [GitHub Actions](.github/workflows/commitlint.yml).
-  - I build it with AI agents. Their instructions live in [`.agents/skills/`](.agents/skills/): planning, committing and opening pull requests.
+- **Decisions.** There are 13 ADRs so far, each with its trade-off: [`docs/adr/`](docs/adr/). The product context and the options I rejected are in [`CONTEXT.md`](CONTEXT.md).
 
 ## Hosting
 
