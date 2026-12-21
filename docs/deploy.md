@@ -56,4 +56,16 @@ Limits:
 
 ## Uptime check
 
-`.github/workflows/uptime.yml` requests `/api/health` every 15 minutes, with 5 tries. A failed run sends an email. GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.
+A Sentry uptime monitor in `penombra-api` requests `https://penombra.menor.pro/api/health`. It lives in Sentry, not in this repo:
+
+| Setting | Value |
+|---|---|
+| Method | `GET` |
+| Interval | 5 minutes |
+| Timeout | 10 seconds |
+| Failure tolerance | 2 failures in a row |
+| Recovery tolerance | 1 success |
+| Allow sampling | Off |
+| Alert | Email to the maintainer when the monitor opens or reopens an issue |
+
+A downed site opens an issue after about 10 minutes at most. A deploy takes the site down for about 32 seconds, so it can fail 1 check but not 2.
