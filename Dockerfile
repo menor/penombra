@@ -13,7 +13,14 @@ FROM workspace AS web
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @penombra/web
 COPY tsconfig.base.json ./
 COPY apps/web apps/web
-RUN pnpm --filter @penombra/web build
+# The DSN is public: the browser needs it. The token uploads the source maps.
+# A secret mount keeps the token out of the image and its history.
+# Without a token, nothing is uploaded.
+ARG RELEASE=local
+ARG SENTRY_DSN_WEB
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
+  --mount=type=secret,id=SENTRY_ORG,env=SENTRY_ORG \
+  VITE_RELEASE="$RELEASE" VITE_SENTRY_DSN="$SENTRY_DSN_WEB" pnpm --filter @penombra/web build
 
 FROM workspace AS api
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter @penombra/api

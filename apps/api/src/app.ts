@@ -6,6 +6,7 @@ import { createDatabase, isDatabaseUp } from './db/client.ts';
 import { createCatalogue } from './modules/catalogue/index.ts';
 import { healthRoutes } from './routes/health.ts';
 import { releaseGroupRoutes } from './routes/release-groups.ts';
+import { testErrorRoutes } from './routes/test-error.ts';
 
 /** Call `closeDatabase` once the app serves no more requests. */
 export function createApp(config: Config) {
@@ -19,6 +20,7 @@ export function createApp(config: Config) {
     healthRoutes(() => isDatabaseUp(db), config.release),
   );
   app.route('/api', releaseGroupRoutes(createCatalogue(db)));
+  app.route('/api', testErrorRoutes(config.testErrorSecret));
   app.doc31('/api/openapi.json', {
     openapi: '3.1.0',
     info: { title: 'Penombra API', version: '0.1.0' },

@@ -92,8 +92,20 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The local commands, so CI proves they work on a fresh clone.
-      - run: pnpm stack:up
+      # The local command, so CI proves it works on a fresh clone.
+      # On main, the build also uploads the source maps to Sentry.
+      - name: Build the image and start the stack
+        env:
+          # Empty in a pull request: only the image that goes live may write to Sentry.
+          SENTRY_DSN_WEB: ${{ github.event_name == 'push' && secrets.SENTRY_DSN_WEB || '' }}
+          SENTRY_ORG: ${{ github.event_name == 'push' && secrets.SENTRY_ORG || '' }}
+          SENTRY_AUTH_TOKEN: ${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
+        run: |
+          # Without them the image would build, but web errors would never reach Sentry.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            : "${SENTRY_DSN_WEB:?}" "${SENTRY_ORG:?}" "${SENTRY_AUTH_TOKEN:?}"
+          fi
+          pnpm stack:up
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm test:smoke
       - name: Show the container logs

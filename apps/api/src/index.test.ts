@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { once } from 'node:events';
+import { createServer as createHttpServer } from 'node:http';
 import { connect, createServer, type AddressInfo } from 'node:net';
+import { buffer } from 'node:stream/consumers';
+import { gunzipSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { parseConfig } from './config.ts';
 
@@ -34,13 +37,28 @@ async function startSlowDatabase() {
   return { url: url.href, queryHeld: queryHeld.promise, release: released.resolve };
 }
 
+/** Accepts what the API sends to Sentry, and keeps it as text. */
+async function startFakeSentry() {
+  const received: string[] = [];
+  const server = createHttpServer(async (request, response) => {
+    const body = await buffer(request);
+    const isGzipped = request.headers['content-encoding'] === 'gzip';
+    received.push((isGzipped ? gunzipSync(body) : body).toString());
+    response.end('{}');
+  });
+  onTestFinished(() => void server.close());
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  const { port } = server.address() as AddressInfo;
+  return { dsn: `http://public@127.0.0.1:${port}/1`, received: () => received.join('\n') };
+}
+
 /** Runs the API in its own process, as a host does. Resolves once it listens. */
-async function startApi(apiDatabaseUrl: string) {
+async function startApi(settings: NodeJS.ProcessEnv) {
   // Below the range that systems hand out, so a clash is unlikely.
   const port = randomInt(20_000, 30_000);
   const api = spawn(process.execPath, ['src/index.ts'], {
     cwd: new URL('..', import.meta.url),
-    env: { ...process.env, DATABASE_URL: apiDatabaseUrl, PORT: String(port) },
+    env: { ...process.env, ...settings, PORT: String(port) },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   onTestFinished(() => void api.kill('SIGKILL'));
@@ -51,7 +69,7 @@ async function startApi(apiDatabaseUrl: string) {
 
 test('a request in progress at SIGTERM gets its full response, then the API exits', async () => {
   const database = await startSlowDatabase();
-  const api = await startApi(database.url);
+  const api = await startApi({ DATABASE_URL: database.url });
   const pending = fetch(api.url + releaseGroupPath);
   await database.queryHeld;
 
@@ -72,7 +90,7 @@ test('a request in progress at SIGTERM gets its full response, then the API exit
 
 test('a request that never finishes cannot hold the API open for 10 seconds', async () => {
   const database = await startSlowDatabase();
-  const api = await startApi(database.url);
+  const api = await startApi({ DATABASE_URL: database.url });
   const cutOff = expect(fetch(api.url + releaseGroupPath)).rejects.toThrow();
   await database.queryHeld;
 
@@ -84,3 +102,82 @@ test('a request that never finishes cannot hold the API open for 10 seconds', as
   expect(performance.now() - stoppedAt).toBeLessThan(10_000);
   await cutOff;
 }, 15_000);
+
+/** Sends enough requests that a 10% sample cannot miss them all: the odds are 1 in 10^9. */
+async function sendManyRequests(url: string, headers: Record<string, string>) {
+  const requests = Array.from({ length: 200 }, () => fetch(url, { headers }));
+  for (const response of await Promise.all(requests)) await response.text();
+}
+
+test('an error reaches Sentry with its release, even just before a stop', async () => {
+  const sentry = await startFakeSentry();
+  const api = await startApi({
+    SENTRY_DSN: sentry.dsn,
+    RELEASE: 'abc123',
+    TEST_ERROR_SECRET: 'open-sesame',
+  });
+
+  const response = await fetch(`${api.url}/api/test-error`, {
+    method: 'POST',
+    headers: { 'X-Test-Error-Secret': 'open-sesame' },
+  });
+  expect(response.status).toBe(500);
+  api.stop();
+  expect(await api.exitCode).toBe(0);
+
+  expect(sentry.received()).toContain('Test error, raised on purpose');
+  expect(sentry.received()).toContain('"release":"abc123"');
+});
+
+test('Sentry gets traces for some requests, and a caller cannot ask for more', async () => {
+  const sentry = await startFakeSentry();
+  const api = await startApi({ SENTRY_DSN: sentry.dsn });
+
+  // The last digit asks for a trace of every request.
+  await sendManyRequests(`${api.url}/api/no-such-route`, {
+    'Sentry-Trace': `${'a'.repeat(32)}-${'b'.repeat(16)}-1`,
+  });
+  api.stop();
+  await api.exitCode;
+
+  const traces = sentry.received().match(/"is_segment":true/g) ?? [];
+  expect(traces.length).toBeGreaterThan(0);
+  // 10% of 200 is 20. The odds of 60 or more by chance are under 1 in 10^9.
+  expect(traces.length).toBeLessThan(60);
+});
+
+test('Sentry gets no personal data from a request', async () => {
+  const sentry = await startFakeSentry();
+  const api = await startApi({ SENTRY_DSN: sentry.dsn, TEST_ERROR_SECRET: 'open-sesame' });
+  const personalData = {
+    ip: '203.0.113.7',
+    cookie: 'session-of-a-member',
+    email: 'member@example.com',
+    listText: 'Night drive 2',
+    secret: 'open-sesame',
+  };
+  const query = `?list=${encodeURIComponent(personalData.listText)}`;
+  const headers = {
+    'X-Test-Error-Secret': personalData.secret,
+    'X-Forwarded-For': personalData.ip,
+    Cookie: `session=${personalData.cookie}`,
+  };
+
+  await fetch(`${api.url}/api/test-error${query}`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: personalData.email, name: personalData.listText }),
+  });
+  await sendManyRequests(`${api.url}/api/no-such-route${query}`, headers);
+  api.stop();
+  await api.exitCode;
+
+  // Proves that an error and a trace arrived, so the checks below mean something.
+  expect(sentry.received()).toContain('Test error, raised on purpose');
+  expect(sentry.received()).toContain('"is_segment":true');
+  for (const value of Object.values(personalData)) {
+    expect(sentry.received()).not.toContain(value);
+    expect(sentry.received()).not.toContain(encodeURIComponent(value));
+  }
+  expect(sentry.received()).not.toContain('client.address');
+});

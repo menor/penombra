@@ -1,11 +1,17 @@
-import { createApp } from './app.ts';
+import { close as closeSentry } from '@sentry/node';
 import { parseConfig } from './config.ts';
-import { startServer } from './server.ts';
+import { startSentry } from './sentry.ts';
 
 // Docker kills a container 10 seconds after SIGTERM by default, so the API gives up before that.
 const STOP_LIMIT_MS = 8000;
+const SENTRY_LIMIT_MS = 2000;
 
 const config = parseConfig(process.env);
+startSentry(config);
+// Loaded here, not at the top: Sentry can only instrument modules that load after it starts.
+const { createApp } = await import('./app.ts');
+const { startServer } = await import('./server.ts');
+
 const { app, closeDatabase } = createApp(config);
 const { stop } = startServer(app.fetch, config.port);
 
@@ -19,6 +25,7 @@ process.once('SIGTERM', async () => {
   }, STOP_LIMIT_MS).unref();
 
   await stop();
-  // Nothing is left to run after this, so Node exits with code 0.
   await closeDatabase();
+  // Sends the last events. Nothing is left to run after this, so Node exits with code 0.
+  await closeSentry(SENTRY_LIMIT_MS);
 });

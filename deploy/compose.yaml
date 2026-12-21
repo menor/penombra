@@ -42,6 +42,8 @@ services:
       # Kept out of the URL, where a `/` or `@` would make it invalid. pg reads PGPASSWORD
       # when the URL has no password.
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      SENTRY_DSN: ${SENTRY_DSN:?}
+      TEST_ERROR_SECRET: ${TEST_ERROR_SECRET:?}
     healthcheck:
       test:
         - CMD

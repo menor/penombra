@@ -2,6 +2,30 @@
 
 Every merge to `main` deploys. The `deploy` job in `.github/workflows/check.yml` runs `deploy/omegon.sh` with the commit hash, then the smoke test against `https://penombra.menor.pro`. It skips a commit that is no longer the newest on `main`. Why Omegon Cloud: [ADR 0013](adr/0013-phase-1-on-omegon-cloud.md).
 
+## Settings
+
+The API stops at startup and names the setting when one is missing or invalid. Set a new one in the Omegon console before the merge that needs it. Otherwise the site goes down.
+
+| Setting | Where it is set |
+|---|---|
+| `PORT`, `WEB_ROOT`, `RELEASE` | The image |
+| `DATABASE_URL` | Omegon console |
+| `SENTRY_DSN` | Omegon console. The `penombra-api` project. GitHub holds the same value as `SENTRY_DSN_API` |
+| `TEST_ERROR_SECRET` | Omegon console. Same value as the GitHub secret |
+
+The web app's Sentry address is not a setting: CI builds `SENTRY_DSN_WEB` into the image on `main`. The same build uploads the source maps to `penombra-web`. A failed upload fails the build, so nothing deploys.
+
+## Prove that errors reach Sentry
+
+`read -rs` shows no prompt. The answer is 500 with the right secret and 404 without it:
+
+```bash
+read -rs TEST_ERROR_SECRET
+curl --request POST --header @<(printf 'X-Test-Error-Secret: %s' "$TEST_ERROR_SECRET") https://penombra.menor.pro/api/test-error
+```
+
+"Test error, raised on purpose" then shows in `penombra-api`, with the commit hash as its release.
+
 ## Roll back
 
 Nothing rolls back on its own. A red `deploy` job means the site may be down or broken.
