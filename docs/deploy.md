@@ -120,7 +120,22 @@ Limits:
 
 ## Uptime check
 
-[`uptime.yml`](../.github/workflows/uptime.yml) should request `/api/health` every 15 minutes, with 5 tries. GitHub had started 0 runs by 21 December 2026. Until it does, nothing watches the site between deploys ([#73](https://github.com/menor/penombra/issues/73)). GitHub can start scheduled runs late. In a public repo, it turns them off after 60 days without activity.
+A Sentry uptime monitor in `penombra-api` requests `https://penombra.menor.pro/api/health`. It lives in Sentry, not in this repo:
+
+| Setting | Value |
+|---|---|
+| Method | `GET` |
+| Interval | 5 minutes |
+| Timeout | 10 seconds |
+| Failure tolerance | 2 failures in a row |
+| Recovery tolerance | 1 success |
+| Allow sampling | Off |
+| Alert | Email to the maintainer when the monitor opens or reopens an issue |
+| Second email | The project's default alert also emails about new high-priority issues, so an outage sends 2 emails. Kept on purpose |
+
+Tested on 23 December 2026: the monitor pointed at `/api/uptime-alert-test`, which answers 404. Both emails arrived. With the URL set back to `/api/health`, the monitor shows the site as up.
+
+A downed site opens an issue after about 10 minutes at most. A deploy takes the site down for about 32 seconds, so it can fail 1 check but not 2.
 
 ## Not verified
 
@@ -131,5 +146,4 @@ Limits:
 | An older image on a database that a newer one migrated. Only a local test covers it | 21 December 2026 |
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
-| A scheduled `uptime` run, and the email when one fails | 21 December 2026 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
