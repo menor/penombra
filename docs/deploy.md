@@ -131,6 +131,9 @@ A Sentry uptime monitor in `penombra-api` requests `https://penombra.menor.pro/a
 | Recovery tolerance | 1 success |
 | Allow sampling | Off |
 | Alert | Email to the maintainer when the monitor opens or reopens an issue |
+| Second email | The project's default alert also emails about new high-priority issues, so an outage sends 2 emails. Kept on purpose |
+
+Tested on 23 December 2026: the monitor pointed at `/api/uptime-alert-test`, which answers 404. Both emails arrived. With the URL set back to `/api/health`, the monitor shows the site as up.
 
 A downed site opens an issue after about 10 minutes at most. A deploy takes the site down for about 32 seconds, so it can fail 1 check but not 2.
 
