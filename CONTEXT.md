@@ -56,6 +56,7 @@ Every hard-to-reverse decision gets an ADR in `docs/adr/`. Each states the trade
 - Watch for abstraction bloat, dead code and silent assumptions.
 - Label estimates, samples and synthetic data everywhere, including the README.
 - Capture evidence when it happens: query plans before and after, Lighthouse and bundle reports, axe reports, error traces, MCP eval output, dated decision notes.
+- Copy file paths in evidence from the raw data, such as Sentry's event JSON. Never shorten them: settings get built on them.
 - Respect MusicBrainz: about 1 request per second, a real User-Agent, and licence terms.
 - Do not send personal details, such as an email address, in request headers.
 

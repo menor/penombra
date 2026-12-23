@@ -63,6 +63,19 @@ A failed source map upload fails the build, so nothing deploys.
 
 The image name and the healthcheck path are also set in the Omegon console. Saving a setting there starts a deploy.
 
+### Links from Sentry to GitHub
+
+Sentry links each stack frame of our code to its line on GitHub. The mapping lives in Sentry, under each project's General Settings → Connected Repositories:
+
+| Project | Repository | Branch | Stack trace prefix | Repository prefix |
+|---|---|---|---|---|
+| `penombra-web` | `menor/penombra` | `main` | `../../src/` | `apps/web/src/` |
+| `penombra-api` | `menor/penombra` | `main` | `/app/apps/api/` | `apps/api/` |
+
+The web prefix comes from the source maps. The API prefix is the folder in the [`Dockerfile`](../Dockerfile). If either path changes, the links break until you update the mapping.
+
+Checked on 23 December 2026: 1 frame in each project shows the GitHub link.
+
 ## Migrations and the fixture
 
 Both run at every container start, before the API listens ([`start.sh`](../apps/api/start.sh)). CI can't reach the database. A restart runs only new migrations and rewrites no unchanged fixture rows.
