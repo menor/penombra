@@ -18,7 +18,7 @@ The live site is a walking skeleton: 1 thin path through every layer.
 
 ## Status
 
-**Phase 1 of 8: walking skeleton.** The phases, exit checks and success criteria are in [`plan.md`](plan.md). I update this section at the end of each phase.
+**Phase 2 of 8 is starting: the data import.** Phase 1, the walking skeleton, is done ([evidence](docs/evidence/2026-12-23-phase-1-exit.md)). The phases, exit checks and success criteria are in [`plan.md`](plan.md). I update this section at the end of each phase.
 
 Later phases will add filters by tag, year, country and label. Fans will keep public or private lists. Claude will query the catalogue and a member's lists.
 
