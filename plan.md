@@ -84,7 +84,7 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 - ~~Exit: public URL shows a row from the database. Green badge.~~ Passed: [evidence](docs/evidence/2026-12-23-phase-1-exit.md).
 
 **Phase 2. Data (4 to 5 days)**
-- Import script: dumps in, genre subset out. Repeatable.
+- Import script: dumps in, catalogue out. Repeatable. How: ADR 0016.
 - Schema: artists, release groups, releases, labels, tags, links, cover art ids. Which facts: ADR 0015.
 - Record true row counts. Replace the estimates in this file.
 - Exit: counts match the script output. Import reruns cleanly.
