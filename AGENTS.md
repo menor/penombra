@@ -1,6 +1,6 @@
 # Penombra
 
-A visual synthwave and darkwave catalogue on MusicBrainz data, with lists and an MCP server.
+A visual catalogue of synthwave and its close relatives on MusicBrainz data, with lists and an MCP server.
 
 Read these before doing anything:
 

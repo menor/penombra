@@ -1,11 +1,11 @@
 # Penombra
 
-A visual catalogue of synthwave and darkwave built on MusicBrainz data, with lists kept by guests and members.
+A visual catalogue of synthwave and its close relatives: dark synth, retrowave and outrun. It is built on MusicBrainz data, with lists kept by guests and members.
 
 ## Catalogue
 
 **Catalogue**:
-Penombra's copy of the MusicBrainz artists and release groups that carry at least one core tag.
+Penombra's copy of the MusicBrainz artists whose tags place them in synthwave or a close relative, with all their release groups. Exceptions are added or left out by hand. It also holds the various-artists compilations that carry a core tag.
 _Avoid_: dataset, database, library
 
 **Artist**:
@@ -33,8 +33,16 @@ A word that MusicBrainz users vote onto an artist or a release group. One item c
 _Avoid_: genre, sub-genre, style
 
 **Core tag**:
-One of the 6 tags that admit an item into the catalogue: synthwave, darkwave, coldwave, retrowave, outrun, dark synth. A release group with 2 core tags belongs to both.
+One of the 4 tags that count towards admitting an artist: synthwave, dark synth, retrowave, outrun. A release group with 2 core tags belongs to both. A release group can be in the catalogue without one.
 _Avoid_: genre, sub-genre, category
+
+**Rival tag**:
+One of the 5 tags that count against admitting an artist: darkwave, coldwave, chillwave, vaporwave, synth-pop.
+_Avoid_: banned tag, excluded genre
+
+**Exception**:
+An artist that the owner put in or left out by hand, whatever their tags say.
+_Avoid_: allow list, block list, override
 
 **Synthetic rows**:
 Generated data for stress tests. Never part of the catalogue, and always labelled as synthetic.

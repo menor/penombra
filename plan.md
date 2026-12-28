@@ -5,7 +5,7 @@ Read `CONTEXT.md` first. It holds the why, the decisions, and the working rules.
 
 ## One line
 
-A visual catalogue of synthwave and darkwave, built on MusicBrainz. Fans browse by tag, year, country and label. They keep public or private lists. Claude can query the catalogue and their lists through an MCP server.
+A visual catalogue of synthwave and its close relatives: dark synth, retrowave and outrun. It is built on MusicBrainz. Fans browse by tag, year, country and label. They keep public or private lists. Claude can query the catalogue and their lists through an MCP server.
 
 ## Scope
 
@@ -22,12 +22,12 @@ A visual catalogue of synthwave and darkwave, built on MusicBrainz. Fans browse 
 **Out**
 - Credits explorer. Data check: 1 of 26 sampled releases had a producer or mixer credit.
 - Imports from Plex, Jellyfin or Bandcamp. Matching messy libraries costs about a third of the build. It also limits users to those with the services. Lists are manual.
-- Wider genre scope. Synthwave, darkwave and coldwave stay the core. A wider catalogue loses its identity.
+- Wider genre scope. The core is synthwave, dark synth, retrowave and outrun. Darkwave and coldwave left it on 28 December 2026 (ADR 0014). A wider catalogue loses its identity.
 - Real-time features, comments, follows, recommendations, native apps, audio playback.
 
 ## Data facts measured on 11 November 2026
 
-Source: MusicBrainz API samples. Scripts and raw output in `data-check/`. See `data-check/README.md`.
+Source: MusicBrainz API samples. Scripts and raw output in `data-check/`. See `data-check/README.md`. These samples used the 6 earlier core tags, with darkwave and coldwave. Counts for the current scope: ADR 0014.
 
 | Fact | Result | Sample |
 |---|---|---|
@@ -52,7 +52,7 @@ Every target below is a draft. Set the final number after the first measurement.
 | # | Area | Target | How to verify |
 |---|---|---|---|
 | S1 | Demo | Public URL. Guest sees data in 1 click. No sign-up | Open in a private window on a phone |
-| S2 | Data | Core-tag subset loaded in PostgreSQL. Row counts per table in README | Count query, committed script |
+| S2 | Data | Catalogue (ADR 0014) loaded in PostgreSQL. Row counts per table in README | Count query, committed script |
 | S3 | Search | p95 under 200 ms on the real catalogue | Load test script. Record before and after indexing |
 | S4 | Bundle | Initial JavaScript under 200 KB gzipped | Build report in CI, fails on regression |
 | S5 | Page load | Largest Contentful Paint under 2.5 s on a throttled mobile profile | Lighthouse in CI, 3-run median |

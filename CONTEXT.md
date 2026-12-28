@@ -4,7 +4,7 @@ Read this file first. Then read `plan.md`. Written 12 November 2026. Shrunk 25 N
 
 ## What this is
 
-Penombra is a visual catalogue of synthwave and darkwave, built on MusicBrainz data. Fans browse by tag, year, country and label. They keep public or private lists. Claude can query the catalogue and a member's lists through an MCP server.
+Penombra is a visual catalogue of synthwave and its close relatives: dark synth, retrowave and outrun. It is built on MusicBrainz data. Fans browse by tag, year, country and label. They keep public or private lists. Claude can query the catalogue and a member's lists through an MCP server.
 
 Penombra is Catalan for half-light. The word fits both genres: sunset and night.
 
@@ -13,7 +13,7 @@ Penombra is Catalan for half-light. The word fits both genres: sunset and night.
 Scope in and out, with reasons: `plan.md`.
 
 ### A user flow (the story the demo must support)
-Anna, a darkwave fan, opens the link and clicks "Try as guest". She filters the table by year and country, opens an artist, and sees releases, tags and a Bandcamp link. She adds release groups to a list called "Night drive 2". She signs up to keep it and makes it public. She shares the page. Later she connects Claude and asks: "Which labels appear most in my Favourites list?" Claude calls the MCP tools and answers from her data.
+Anna, a synthwave fan, opens the link and clicks "Try as guest". She filters the table by year and country, opens an artist, and sees releases, tags and a Bandcamp link. She adds release groups to a list called "Night drive 2". She signs up to keep it and makes it public. She shares the page. Later she connects Claude and asks: "Which labels appear most in my Favourites list?" Claude calls the MCP tools and answers from her data.
 
 ### Considered and rejected
 - **Listening-history analytics** (ListenBrainz, Last.fm, Spotify exports). Needs accounts or files. A visitor cannot try it in one click.
@@ -35,7 +35,7 @@ Every hard-to-reverse decision gets an ADR in `docs/adr/`. Each states the trade
 
 | Decision | Chosen | Rejected | Reason and cost |
 |---|---|---|---|
-| Scope | Core genre tags only | Wider electronic scope | Stronger identity. Smaller data, so a labelled stress test |
+| Scope | Synthwave, dark synth, retrowave and outrun. Who gets in: ADR 0014 | Wider electronic scope | Stronger identity. Smaller data, so a labelled stress test |
 | Privacy | Private lists by default, no comments | Social features | No moderation burden |
 | Charts | Always ship a table alternative | Charts only | Accessibility. More code |
 | Testing | Vitest for logic, Playwright for flows | Cypress, Jest | Fast unit runs, real-browser flow tests |
