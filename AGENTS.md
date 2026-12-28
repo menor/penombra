@@ -8,7 +8,7 @@ Read these before doing anything:
 @GLOSSARY.md
 @plan.md
 
-More context: data limits in `data-check/README.md`, decisions in `docs/adr/`, judgement rules in `CODING_STANDARDS.md`. Agent skills and how to fork one: `.agents/skills/README.md`. Plans: `docs/plans/`, one folder per plan, made with `/yo-create-plan`.
+More context: data limits in `data-check/README.md`, decisions in `docs/adr/`, judgement rules in `CODING_STANDARDS.md`. Which skill runs at each step (plan, build, retro), and how to fork one: `.agents/skills/README.md`. Plans: `docs/plans/`, one folder per plan, made with `/yo-create-plan`.
 
 How a merge reaches production, where settings live and how to roll back: `docs/deploy.md`.
 
@@ -27,6 +27,7 @@ Machines check these rules: no `any`, no non-null assertion and at most 300 line
 
 ## Work rules
 
+- Starting a ticket: only when the user runs `/yo-implement <N>`. A reply to another question is not a start.
 - Branching: 1 issue, 1 branch (`gh issue develop <N>`), 1 squash-merged PR into `main`. Never commit to `main`. Why: ADR 0001.
 - Worktrees: 1 issue, 1 git worktree in `.claude/worktrees/<N>`. Never switch the branch of the main checkout: other sessions share it. Steps: `.agents/skills/yo-implement/SKILL.md`.
 - Commits and pull requests: `.agents/skills/yo-commit/SKILL.md` and `.agents/skills/yo-pr/SKILL.md`.
