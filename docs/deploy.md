@@ -55,11 +55,11 @@ The container stops at startup and names the setting when one is missing or inva
 | `TEST_ERROR_SECRET` | Omegon console. GitHub holds a copy, which no workflow reads | The API |
 | `OMEGON_DEPLOY_KEY` | GitHub secret | `deploy` |
 | `SENTRY_DSN_WEB` | GitHub secret. Built into the web app, so it is public | `smoke`, on `main` only |
-| `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | GitHub secrets. They upload the source maps to `penombra-web` and stay out of the image | `smoke`, on `main` only |
+| `SENTRY_ORG`, `SENTRY_AUTH_TOKEN` | GitHub secrets. They create the release, set its commits and upload the source maps. They stay out of the image | `smoke`, on `main` only |
 
 `publish` logs in to the registry with the token that GitHub creates for each run.
 
-A failed source map upload fails the build, so nothing deploys.
+If creating the release, setting its commits or uploading the source maps fails, the build fails. Nothing deploys.
 
 The image name and the healthcheck path are also set in the Omegon console. Saving a setting there starts a deploy.
 
@@ -75,6 +75,17 @@ Sentry links each stack frame of our code to its line on GitHub. The mapping liv
 The web prefix comes from the source maps. The API prefix is the folder in the [`Dockerfile`](../Dockerfile). If either path changes, the links break until you update the mapping.
 
 Checked on 23 December 2026: 1 frame in each project shows the GitHub link.
+
+### Suspect commits
+
+Each build on `main` creates 1 release, named by the commit hash, in `penombra-web` and `penombra-api`. The build sends Sentry the repository name and that hash ([`vite.config.ts`](../apps/web/vite.config.ts)). Sentry then reads the commits since the previous release from GitHub. It uses them to name the commit that most likely caused an issue.
+
+- The token needs the `org:ci` or `project:releases` scope.
+- The build fails if Sentry rejects the request, for example because the repository is not connected.
+- Sentry reads the commits after it answers. If that step fails, the build still passes and the release lists no commits.
+- The source maps go to both projects, because the plugin has 1 project setting.
+
+Tested against a local stand-in for Sentry: [evidence](evidence/2026-12-28-suspect-commits.md).
 
 ## Migrations and the fixture
 
@@ -159,4 +170,5 @@ A downed site opens an issue after about 10 minutes at most. A deploy takes the 
 | An older image on a database that a newer one migrated. Only a local test covers it | 21 December 2026 |
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
+| Commits on a release in the real Sentry. Only a local stand-in covers them | 28 December 2026 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
