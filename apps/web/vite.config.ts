@@ -6,6 +6,8 @@ import { defineConfig } from 'vite';
 
 // Only CI has the token, and only on `main`.
 const canUpload = Boolean(process.env.SENTRY_AUTH_TOKEN);
+// CI names each release by its commit hash.
+const release = process.env.VITE_RELEASE;
 
 export default defineConfig({
   plugins: [
@@ -32,7 +34,7 @@ export default defineConfig({
       // The API serves every file in the build output, so no source map may stay there.
       sourcemaps: { upload: canUpload, delete: true },
       release: {
-        name: process.env.VITE_RELEASE,
+        name: release,
         // src/sentry.ts sets the release.
         inject: false,
         create: canUpload,
@@ -40,7 +42,7 @@ export default defineConfig({
         // An empty commit fails the build.
         setCommits: canUpload && {
           repo: 'menor/penombra',
-          commit: process.env.VITE_RELEASE ?? '',
+          commit: release ?? '',
         },
         deploy: false,
       },

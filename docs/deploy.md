@@ -80,7 +80,9 @@ Checked on 23 December 2026: 1 frame in each project shows the GitHub link.
 
 Each build on `main` creates 1 release, named by the commit hash, in `penombra-web` and `penombra-api`. The build sends Sentry the repository name and that hash ([`vite.config.ts`](../apps/web/vite.config.ts)). Sentry then reads the commits since the previous release from GitHub. It uses them to name the commit that most likely caused an issue.
 
-- The token needs the `org:ci` or `project:releases` scope.
+- The first release with commits has no earlier one to start from. Sentry then takes up to 20 recent commits.
+- The token needs a scope that can write releases, such as `org:ci` or `project:releases`. It must reach both projects.
+- Sentry stores the author name and email of each commit. Both are already public on GitHub.
 - The build fails if Sentry rejects the request, for example because the repository is not connected.
 - Sentry reads the commits after it answers. If that step fails, the build still passes and the release lists no commits.
 - The source maps go to both projects, because the plugin has 1 project setting.
