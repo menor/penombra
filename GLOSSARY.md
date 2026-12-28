@@ -17,7 +17,7 @@ One musical work across all its editions, such as an album, EP or single. Each t
 _Avoid_: record, album (an album is one type of release group)
 
 **Release**:
-One edition of a release group, with its own country, label, date and cover.
+One edition of a release group, with its own label, date and cover.
 _Avoid_: pressing, version
 
 **Cover**:
@@ -27,6 +27,14 @@ _Avoid_: artwork, album art, thumbnail
 **Label**:
 The company that published a release. A release group can have several labels through its releases.
 _Avoid_: publisher, imprint
+
+**Self-released**:
+Published without a label, as MusicBrainz records it. A release group is self-released when at least 1 of its releases is. A release with no label information is unknown, not self-released.
+_Avoid_: no label, independent, unsigned
+
+**Country**:
+Where an artist is based. A release group has the countries of its credited artists who are in the catalogue. A various-artists compilation has none.
+_Avoid_: origin, nationality, release country
 
 **Tag**:
 A word that MusicBrainz users vote onto an artist or a release group. One item can carry many tags.
@@ -69,7 +77,7 @@ _Avoid_: item, list item
 ## Links
 
 **Buy link**:
-A Bandcamp album URL attached to a release group or one of its releases, on the artist's or the label's Bandcamp.
+A Bandcamp album or track URL attached to a release group or one of its releases, on the artist's or the label's Bandcamp.
 _Avoid_: store link, purchase link
 
 **Search link**:

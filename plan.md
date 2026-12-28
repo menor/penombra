@@ -85,7 +85,7 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 
 **Phase 2. Data (4 to 5 days)**
 - Import script: dumps in, genre subset out. Repeatable.
-- Schema: artists, release groups, releases, labels, tags, links, cover art ids.
+- Schema: artists, release groups, releases, labels, tags, links, cover art ids. Which facts: ADR 0015.
 - Record true row counts. Replace the estimates in this file.
 - Exit: counts match the script output. Import reruns cleanly.
 
