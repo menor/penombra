@@ -43,7 +43,7 @@ These came from one-off curl commands. They were not saved to a file.
 
 Counts include every tagged item whatever its vote count. Vote thresholds were not measured.
 Core tags (synthwave, darkwave, coldwave, retrowave, outrun, dark synth) total at most about 2,450 artists and 18,000 release groups. Overlap between tags is unknown.
-The wider tags (minimal wave, italo disco, EBM, synth-pop) are recorded for reference only. The catalogue stays on the core tags.
+The wider tags (minimal wave, italo disco, EBM, synth-pop) are recorded for reference only. The catalogue stays on the core tags. Darkwave and coldwave stopped being core tags on 28 December 2026 (ADR 0014).
 
 ## Results
 

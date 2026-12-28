@@ -2,7 +2,7 @@
 
 [![check](https://github.com/menor/penombra/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/menor/penombra/actions/workflows/check.yml?query=branch%3Amain)
 
-A visual catalogue of synthwave and darkwave, built on MusicBrainz data. It is in progress. Penombra is Catalan for half-light.
+A visual catalogue of synthwave and its close relatives: dark synth, retrowave and outrun. It is built on MusicBrainz data. It is in progress. Penombra is Catalan for half-light.
 
 **Live: [penombra.menor.pro](https://penombra.menor.pro)**. No account needed.
 
