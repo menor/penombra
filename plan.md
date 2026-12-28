@@ -77,11 +77,11 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 - ~~Write the first five ADRs in `docs/adr/`.~~ Done: ADRs 0001 to 0010.
 - ~~Exit: decisions written down. Name chosen.~~ Passed.
 
-**Phase 1. Walking skeleton (3 to 4 days)**
+**Phase 1. Walking skeleton (3 to 4 days)** Done 23 December 2026.
 - Repo, TypeScript API, PostgreSQL, empty TanStack Router app, one page that reads one row.
 - GitHub Actions: typecheck, test, deploy. Sentry connected.
 - One Dockerfile builds the API and the app. The image deploys to Omegon Cloud (ADR 0013). The VPS stays the way back.
-- Exit: public URL shows a row from the database. Green badge.
+- ~~Exit: public URL shows a row from the database. Green badge.~~ Passed: [evidence](docs/evidence/2026-12-23-phase-1-exit.md).
 
 **Phase 2. Data (4 to 5 days)**
 - Import script: dumps in, genre subset out. Repeatable.
@@ -96,6 +96,7 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 - Exit: S3 recorded. Guest can browse.
 
 **Phase 4. Accounts and lists (4 to 5 days)**
+- Choose a backup method and test a restore before storing member data (#75).
 - Sessions, sign up, sign in, delete account.
 - Lists: create, add, remove, reorder, public or private, share page, optional link.
 - Security tests for S12.
