@@ -93,7 +93,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The local command, so CI proves it works on a fresh clone.
-      # On main, the build also uploads the source maps to Sentry.
+      # On main, the build also creates the Sentry release: its commits and source maps.
       - name: Build the image and start the stack
         env:
           # Empty in a pull request: only the image that goes live may write to Sentry.

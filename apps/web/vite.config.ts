@@ -6,6 +6,8 @@ import { defineConfig } from 'vite';
 
 // Only CI has the token, and only on `main`.
 const canUpload = Boolean(process.env.SENTRY_AUTH_TOKEN);
+// CI names each release by its commit hash.
+const release = process.env.VITE_RELEASE;
 
 export default defineConfig({
   plugins: [
@@ -20,7 +22,9 @@ export default defineConfig({
     tailwindcss(),
     sentryVitePlugin({
       org: process.env.SENTRY_ORG,
-      project: 'penombra-web',
+      // The API sends the same release name, so 1 release covers both projects.
+      // The source maps go to both too: the plugin has 1 project setting.
+      project: ['penombra-web', 'penombra-api'],
       authToken: process.env.SENTRY_AUTH_TOKEN,
       telemetry: false,
       // The plugin only logs a failed upload by default. Throwing fails the build before the deploy.
@@ -30,12 +34,16 @@ export default defineConfig({
       // The API serves every file in the build output, so no source map may stay there.
       sourcemaps: { upload: canUpload, delete: true },
       release: {
-        name: process.env.VITE_RELEASE,
+        name: release,
         // src/sentry.ts sets the release.
         inject: false,
         create: canUpload,
-        // The Docker build has no git repository.
-        setCommits: false,
+        // The Docker build has no git repository, so name the commit. Sentry reads the rest from GitHub.
+        // An empty commit fails the build.
+        setCommits: canUpload && {
+          repo: 'menor/penombra',
+          commit: release ?? '',
+        },
         deploy: false,
       },
       bundleSizeOptimizations: { excludeDebugStatements: true, excludeTracing: true },
