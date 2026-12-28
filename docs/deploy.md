@@ -87,7 +87,7 @@ Each build on `main` creates 1 release, named by the commit hash, in `penombra-w
 - Sentry reads the commits after it answers. If that step fails, the build still passes and the release lists no commits.
 - The source maps go to both projects, because the plugin has 1 project setting.
 
-Tested against a local stand-in for Sentry: [evidence](evidence/2026-12-28-suspect-commits.md).
+Checked on 28 December 2026: the release for `427abbe` lists its commits and both projects ([evidence](evidence/2026-12-28-suspect-commits.md)).
 
 ## Migrations and the fixture
 
@@ -172,5 +172,4 @@ A downed site opens an issue after about 10 minutes at most. A deploy takes the 
 | An older image on a database that a newer one migrated. Only a local test covers it | 21 December 2026 |
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
-| Commits on a release in the real Sentry. Only a local stand-in covers them | 28 December 2026 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
