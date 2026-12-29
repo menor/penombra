@@ -6,8 +6,9 @@ import { serve, type Http2Bindings, type HttpBindings } from '@hono/node-server'
 type Connection = HttpBindings | Http2Bindings;
 type Fetch = (request: Request, connection: Connection) => Response | Promise<Response>;
 
-// 65 minutes. Must be longer than the router's own idle limit: a request that the router sends just
-// as Node closes the connection gets a 503 (issue #162). Envoy's default is 1 hour.
+// Must be longer than the router's own idle limit. Otherwise Node can close a connection just as
+// the router reuses it, and the visitor gets a 503 (issue #162). The router's limit is unknown.
+// We assume 1 hour, Envoy's default.
 const IDLE_LIMIT_MS = 65 * 60 * 1000;
 
 /**

@@ -25,7 +25,7 @@ test('an idle connection stays open longer than a router keeps it', async () => 
   const response = await fetch(`http://127.0.0.1:${port}`);
   await response.text();
 
-  // The server announces its idle limit in seconds. Envoy, the router, gives up after 1 hour.
+  // The server announces its idle limit in seconds. We assume the router uses Envoy's default, 1 hour.
   const idleSeconds = Number(/timeout=(\d+)/.exec(response.headers.get('keep-alive') ?? '')?.[1]);
   expect(idleSeconds).toBeGreaterThan(3600);
 });

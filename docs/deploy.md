@@ -173,4 +173,4 @@ A downed site opens an issue after about 10 minutes at most. A deploy takes the 
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
-| The idle limit of Omegon's router. We assume Envoy's default of 1 hour, so the API keeps idle connections for 65 minutes ([#162](https://github.com/menor/penombra/issues/162)) | 29 December 2026 |
+| The idle limit of Omegon's router. We assume Envoy's default, 1 hour. The API keeps idle connections for 65 minutes ([#162](https://github.com/menor/penombra/issues/162)) | 29 December 2026 |
