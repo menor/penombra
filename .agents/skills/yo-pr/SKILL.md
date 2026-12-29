@@ -65,6 +65,7 @@ Closes #<issue> · Plan: [<plan name>, phase <n>](<path to plan.md>)
 ### Links line
 
 - `Closes #N` when merging finishes the issue. `Refs #N` when it does not.
+- **A check that can only run after the merge**, such as a measurement on the live site: use `Refs #N`. The merge still closes the issue, because `gh issue develop` linked the branch to it. Under "Left out", name the check and add: "Right after the merge, run `gh issue reopen N`."
 - Leave out the plan link when no plan exists. Leave out the line entirely only when there is neither an issue nor a plan.
 
 ### Summary visuals
