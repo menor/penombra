@@ -5,5 +5,5 @@
     "types": ["node"],
     "incremental": true
   },
-  "include": ["src", "scripts", "*.ts"]
+  "include": ["src", "import", "scripts", "*.ts"]
 }

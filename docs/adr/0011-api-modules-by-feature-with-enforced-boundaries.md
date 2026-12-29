@@ -23,5 +23,6 @@ We chose this because one feature lives in one folder, and a rule that a machine
 - The app factory creates the database connection and passes it to each module. It may import `db/client.ts` and nothing else from the database.
 - Phase 1 builds only `catalogue`, with one function: get one release group.
 - The private-list owner check (S12) lives inside the `lists` module's queries. Routes cannot bypass it.
+- The catalogue import (`apps/api/import/`, ADR 0016) is the 1 exception to rule 2. It may use the PostgreSQL driver for its own temporary database, but not Kysely or `src/db/`. It stays out of the image.
 - Rule 1 rules out Hono's RPC client, which imports the API's types into the web app. See ADR 0012.
 - Revisit if a module interface needs more than about 10 functions, or if two modules keep calling each other. Either one means a boundary is in the wrong place.

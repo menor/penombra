@@ -15,8 +15,23 @@ module.exports = {
       name: 'database-only-inside-modules',
       comment: 'Rule 2: only modules touch the database. Routes call a module interface.',
       severity: 'error',
-      from: { pathNot: ['^apps/api/src/modules/', '^apps/api/src/db/', '^apps/api/src/app\\.ts$'] },
+      from: {
+        pathNot: [
+          '^apps/api/src/modules/',
+          '^apps/api/src/db/',
+          '^apps/api/src/app\\.ts$',
+          '^apps/api/import/',
+        ],
+      },
       to: { path: ['^apps/api/src/db/', '(^|/)node_modules/(kysely|pg)/'] },
+    },
+    {
+      name: 'import-uses-only-the-postgres-driver',
+      comment:
+        'Rule 2, exception: the import fills its own temporary database. It never touches the app database.',
+      severity: 'error',
+      from: { path: '^apps/api/import/' },
+      to: { path: ['^apps/api/src/db/', '(^|/)node_modules/kysely/'] },
     },
     {
       name: 'app-factory-only-creates-the-database',

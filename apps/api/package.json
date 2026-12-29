@@ -8,6 +8,7 @@
     "dev": "node --env-file=.env.development src/index.ts",
     "db:migrate": "node --env-file=.env.development src/db/run-migrate.ts",
     "db:seed": "node --env-file=.env.development src/db/run-seed.ts",
+    "catalogue:import": "node --env-file=.env.development import/run.ts",
     "generate:types": "kysely-codegen --dialect postgres --env-file .env.development --exclude-pattern 'kysely_*' --out-file src/db/types.gen.ts",
     "generate:openapi": "node --env-file=.env.development scripts/write-openapi.ts"
   },
@@ -22,6 +23,8 @@
   },
   "devDependencies": {
     "@types/pg": "8.23.1",
-    "kysely-codegen": "0.20.0"
+    "@types/pg-copy-streams": "1.2.5",
+    "kysely-codegen": "0.20.0",
+    "pg-copy-streams": "7.0.0"
   }
 }
