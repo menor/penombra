@@ -25,6 +25,13 @@ create unlogged table artist (
   end_area integer
 );
 
+-- The old ID of each merged artist.
+create unlogged table artist_gid_redirect (
+  gid uuid,
+  new_id integer,
+  created timestamptz
+);
+
 create unlogged table artist_type (
   id integer,
   name text,

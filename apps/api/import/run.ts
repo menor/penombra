@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import { from as copyFrom } from 'pg-copy-streams';
 import { checkOutputFolder, writeCatalogueFiles } from './catalogue-files.ts';
 import { downloadDump, RAW_TABLES, unpackDump, verifyDump } from './dump.ts';
+import { loadExceptions, readExceptions } from './exceptions.ts';
 import { parseSettings } from './settings.ts';
 import { startTemporaryDatabase } from './temporary-database.ts';
 
@@ -23,6 +24,7 @@ const readSql = (file: string) => readFile(new URL(file, import.meta.url), 'utf8
 const settings = parseSettings(process.argv[2], process.env);
 // First, because the other steps take long.
 checkOutputFolder(settings);
+const exceptions = await readExceptions(settings);
 await step('Download the dump', () => downloadDump(settings));
 await step('Check the archives', () => verifyDump(settings));
 await using unpacked = await step('Unpack the tables', () => unpackDump(settings));
@@ -37,7 +39,10 @@ await step('Load the tables', async () => {
     await pipeline(createReadStream(unpacked.pathOf(table)), rows);
   }
 });
-await step('Pick the catalogue', async () => client.query(await readSql('pick-catalogue.sql')));
+await step('Pick the catalogue', async () => {
+  await loadExceptions(client, exceptions);
+  await client.query(await readSql('pick-catalogue.sql'));
+});
 const summary = await step('Write the files', () => writeCatalogueFiles(client, settings));
 
 console.table(
