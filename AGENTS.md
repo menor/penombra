@@ -18,6 +18,7 @@ How a merge reaches production, where settings live and how to roll back: `docs/
 - `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed`: start PostgreSQL 18 in Docker, run migrations, load the fixture. Tests need `pnpm db:up` first.
 - `pnpm dev`: starts the API on port 3000 and the web app on port 5173. `pnpm build` builds the web app, which the API then serves.
 - `pnpm stack:up`: builds the image and runs the production stack on http://localhost, with the fixture loaded. `pnpm test:smoke` tests it in a browser. Run `pnpm exec playwright install chromium` once first. `pnpm stack down` stops it.
+- `pnpm catalogue:import <dump date>`: turns a MusicBrainz dump into catalogue files (ADR 0016). It downloads 8.6 GB, unless `DUMP_FOLDER` already holds that dump. Needs Docker, `tar` and `bzip2`. Settings: `apps/api/.env.development`.
 - `pnpm check`: format check, lint, type-check, boundaries, line limit, tests. CI runs the same command. Done means it passes.
 - `pnpm format`: fixes formatting.
 - `pnpm generate`: rewrites the database types, `apps/api/openapi.json` and the web app's API types. Run it after a migration or a route change. CI fails on a diff.
