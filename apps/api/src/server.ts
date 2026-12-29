@@ -6,6 +6,10 @@ import { serve, type Http2Bindings, type HttpBindings } from '@hono/node-server'
 type Connection = HttpBindings | Http2Bindings;
 type Fetch = (request: Request, connection: Connection) => Response | Promise<Response>;
 
+// 65 minutes. Must be longer than the router's own idle limit: a request that the router sends just
+// as Node closes the connection gets a 503 (issue #162). Envoy's default is 1 hour.
+const IDLE_LIMIT_MS = 65 * 60 * 1000;
+
 /**
  * `stop` keeps taking requests for `delayMs`, and closes each connection after its response.
  * Then it takes no new connections and lets each request in progress finish.
@@ -18,6 +22,7 @@ export function startServer(fetch: Fetch, port: number) {
   const server = serve(
     {
       port,
+      serverOptions: { keepAliveTimeout: IDLE_LIMIT_MS },
       fetch: async (request, connection) => {
         const response = await fetch(request, connection);
         // Tells the client or proxy to send its next request elsewhere.
