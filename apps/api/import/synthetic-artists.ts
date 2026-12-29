@@ -104,6 +104,30 @@ export const ARTISTS: SyntheticArtist[] = [
     mergedMbid: '50000000-0000-4000-8000-000000000001',
   },
   { name: 'Synthetic: exception in without release groups', releaseGroups: 0, exception: 'in' },
+  { name: 'Synthetic: outrun is a core tag', releaseGroups: 1, tagged: { outrun: [1] } },
+  {
+    name: 'Synthetic: coldwave is a rival tag',
+    releaseGroups: 3,
+    tagged: { synthwave: [1], coldwave: [2, 3] },
+  },
+  {
+    name: 'Synthetic: chillwave is a rival tag',
+    releaseGroups: 3,
+    tagged: { synthwave: [1], chillwave: [2, 3] },
+  },
+  {
+    // The core tag counts once, so the rival tag outnumbers it.
+    name: 'Synthetic: 2 core spellings on 1 release group',
+    releaseGroups: 3,
+    tagged: { synthwave: [1], 'synth wave': [1], darkwave: [2, 3] },
+  },
+  {
+    name: 'Synthetic: a rival tag with 0 votes',
+    releaseGroups: 1,
+    tagged: { darkwave: [1] },
+    votes: 0,
+    artistVotes: 1,
+  },
 ];
 
 /** An exception for an artist that is not in the dump. */

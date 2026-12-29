@@ -53,8 +53,9 @@ function createTables() {
   const artistTag: Rows = [];
   const releaseGroupTag: Rows = [];
 
-  for (const { name, releaseGroups, tagged = {}, votes = 1, ...rest } of ARTISTS) {
-    const { artistVotes, sharedWith, mergedMbid } = rest;
+  for (const artistCase of ARTISTS) {
+    const { name, releaseGroups, tagged = {}, votes = 1 } = artistCase;
+    const { artistVotes, sharedWith, mergedMbid } = artistCase;
     const id = idOf(name);
     const gid = artistMbid(name);
     const noDates = [null, null, null, null, null, null];

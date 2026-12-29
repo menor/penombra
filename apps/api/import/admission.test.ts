@@ -1,6 +1,6 @@
 import { appendFile } from 'node:fs/promises';
 import { beforeAll, expect, onTestFinished, test } from 'vitest';
-import { createWorkspace, DATE, parseRows, readOutput, TIMEOUT } from './test-workspace.ts';
+import { createFinishedRun, createWorkspace, DATE, parseRows, TIMEOUT } from './test-workspace.ts';
 
 // Tests who gets into the catalogue: docs/adr/0014-admit-whole-artists-by-tag-share.md
 // The artists and their cases are in synthetic-artists.ts.
@@ -11,17 +11,12 @@ let titles: (string | null | undefined)[];
 let credits: ReturnType<typeof parseRows>;
 
 beforeAll(async () => {
-  const cleanUps: (() => Promise<void>)[] = [];
-  const workspace = await createWorkspace((cleanUp) => cleanUps.push(cleanUp));
-  ({ log } = await workspace.runImport(DATE));
-  expect(log).toContain('Done');
-  const files = await readOutput(workspace.output);
-  artists = parseRows(files['artist.tsv.gz']);
-  titles = parseRows(files['release_group.tsv.gz']).map(({ title }) => title);
-  credits = parseRows(files['release_group_artist.tsv.gz']);
-  return async () => {
-    for (const cleanUp of cleanUps) await cleanUp();
-  };
+  const run = await createFinishedRun();
+  ({ log } = run);
+  artists = parseRows(run.files['artist.tsv.gz']);
+  titles = parseRows(run.files['release_group.tsv.gz']).map(({ title }) => title);
+  credits = parseRows(run.files['release_group_artist.tsv.gz']);
+  return run.cleanUp;
 }, TIMEOUT);
 
 /** The titles of the release groups of 1 artist. */
@@ -37,6 +32,8 @@ test('it admits exactly the artists that the rule and the exceptions let in', ()
       'Synthetic: 2 rivals outnumber core only together',
       'Synthetic: merged core spellings',
       'Synthetic: 2 rival spellings on 1 release group',
+      'Synthetic: outrun is a core tag',
+      'Synthetic: a rival tag with 0 votes',
       'Synthetic: exception in',
       'Synthetic: merged exception in',
     ].toSorted(),

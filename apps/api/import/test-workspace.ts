@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
+import { expect } from 'vitest';
 import { serveFolder, syntheticExceptions, writeSyntheticDump } from './synthetic-dump.ts';
 
 export const DATE = '20260101-000000';
@@ -48,6 +49,19 @@ export async function createWorkspace(onFinished: (cleanUp: () => Promise<void>)
     }
   };
   return { published, dumps, output, exceptions, requests: server.requests, runImport };
+}
+
+/** For `beforeAll`: 1 finished run that several tests read. */
+export async function createFinishedRun() {
+  const cleanUps: (() => Promise<void>)[] = [];
+  const workspace = await createWorkspace((cleanUp) => cleanUps.push(cleanUp));
+  const { log } = await workspace.runImport(DATE);
+  expect(log).toContain('Done');
+  const files = await readOutput(workspace.output);
+  const cleanUp = async () => {
+    for (const step of cleanUps) await step();
+  };
+  return { workspace, log, files, cleanUp };
 }
 
 /** The raw bytes of each output file, by name. */

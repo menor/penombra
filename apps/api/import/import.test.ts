@@ -6,25 +6,28 @@ import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, expect, onTestFinished, test } from 'vitest';
 import { writeSyntheticDump } from './synthetic-dump.ts';
-import { createWorkspace, DATE, parseRows, readOutput, TIMEOUT } from './test-workspace.ts';
+import {
+  createFinishedRun,
+  createWorkspace,
+  DATE,
+  parseRows,
+  readOutput,
+  TIMEOUT,
+} from './test-workspace.ts';
 
 // Tests the import command from dump to files. The dump is synthetic. Each run starts a container.
 
 const BROKEN_DATE = '20260102-000000';
 
-let workspace: Awaited<ReturnType<typeof createWorkspace>>;
-let firstRun: Awaited<ReturnType<typeof workspace.runImport>>;
-let files: Awaited<ReturnType<typeof readOutput>>;
+type FinishedRun = Awaited<ReturnType<typeof createFinishedRun>>;
+let workspace: FinishedRun['workspace'];
+let log: FinishedRun['log'];
+let files: FinishedRun['files'];
 
 beforeAll(async () => {
-  const cleanUps: (() => Promise<void>)[] = [];
-  workspace = await createWorkspace((cleanUp) => cleanUps.push(cleanUp));
-  firstRun = await workspace.runImport(DATE);
-  expect(firstRun.log).toContain('Done');
-  files = await readOutput(workspace.output);
-  return async () => {
-    for (const cleanUp of cleanUps) await cleanUp();
-  };
+  const run = await createFinishedRun();
+  ({ workspace, log, files } = run);
+  return run.cleanUp;
 }, TIMEOUT);
 
 test('the files hold the facts of each row, in the order of their MusicBrainz IDs', () => {
@@ -68,7 +71,7 @@ test('the summary holds the dump date, and the row count and checksum of each fi
 });
 
 test('it logs the duration of each step', () => {
-  const steps = firstRun.log.match(/^.+(?=: \d+\.\d s$)/gm);
+  const steps = log.match(/^.+(?=: \d+\.\d s$)/gm);
   expect(steps).toEqual([
     'Download the dump',
     'Check the archives',
@@ -81,7 +84,7 @@ test('it logs the duration of each step', () => {
 });
 
 test('a successful run removes its container and keeps only the dump files', async () => {
-  const name = /^Container: (.+)$/m.exec(firstRun.log)?.[1];
+  const name = /^Container: (.+)$/m.exec(log)?.[1];
   expect(name).toMatch(/^penombra-import-/);
   const { stdout } = await promisify(execFile)('docker', [
     'ps',
@@ -159,10 +162,10 @@ test.for([{ args: [] }, { args: ['latest'] }])(
   async ({ args }) => {
     const requestsBefore = workspace.requests.length;
 
-    const { exitCode, log } = await workspace.runImport(...args);
+    const { exitCode, log: refusal } = await workspace.runImport(...args);
 
     expect(exitCode).toBe(1);
-    expect(log).toMatch(/Name a dump by its date/);
+    expect(refusal).toMatch(/Name a dump by its date/);
     expect(workspace.requests).toHaveLength(requestsBefore);
   },
 );
@@ -172,10 +175,10 @@ test('it refuses to replace a folder that holds something else, before it downlo
   await mkdir(output);
   await writeFile(path.join(output, 'thesis.txt'), 'Not a catalogue');
 
-  const { exitCode, log } = await runImport(DATE);
+  const { exitCode, log: refusal } = await runImport(DATE);
 
   expect(exitCode).toBe(1);
-  expect(log).toMatch(/holds no catalogue/);
+  expect(refusal).toMatch(/holds no catalogue/);
   expect(await readdir(output)).toEqual(['thesis.txt']);
   expect(requests).toEqual([]);
 });

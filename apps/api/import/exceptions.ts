@@ -7,10 +7,11 @@ import type { Settings } from './settings.ts';
 const HEADER = 'name,mbid,decision';
 
 /** 1 line, split at its commas. The name is for the reader: only the ID finds the artist. */
-const Exception = z.tuple([z.string().trim().min(1), z.uuid(), z.enum(['in', 'out'])]);
+const Exception = z
+  .tuple([z.string().trim().min(1), z.uuid(), z.enum(['in', 'out'])])
+  .transform(([name, mbid, decision]) => ({ name, mbid, decision }));
 type Exception = z.infer<typeof Exception>;
-
-type Line = { artist: number | null; name: string; mbid: string; decision: 'in' | 'out' };
+type MatchedException = Exception & { artist: number | null };
 
 /** Throws an error that names the first malformed line. */
 export async function readExceptions({ exceptionsFile }: Settings): Promise<Exception[]> {
@@ -27,7 +28,7 @@ export async function readExceptions({ exceptionsFile }: Settings): Promise<Exce
 
 /** Fills the table `artist_exception`. A merged artist is found through their old ID. */
 export async function loadExceptions(client: Client, exceptions: Exception[]) {
-  const { rows } = await client.query<Line>(
+  const { rows } = await client.query<MatchedException>(
     `select coalesce(artist.id, redirect.new_id) as artist, line.*
      from unnest($1::text[], $2::uuid[], $3::text[]) with ordinality
        as line (name, mbid, decision, number)
@@ -35,12 +36,12 @@ export async function loadExceptions(client: Client, exceptions: Exception[]) {
      left join artist_gid_redirect redirect on redirect.gid = line.mbid
      order by line.number`,
     [
-      exceptions.map(([name]) => name),
-      exceptions.map(([, mbid]) => mbid),
-      exceptions.map(([, , decision]) => decision),
+      exceptions.map(({ name }) => name),
+      exceptions.map(({ mbid }) => mbid),
+      exceptions.map(({ decision }) => decision),
     ],
   );
-  const decisions = new Map<number, 'in' | 'out'>();
+  const decisions = new Map<number, Exception['decision']>();
   for (const { artist, name, mbid, decision } of rows) {
     if (artist === null) {
       console.warn(`Exception matches no artist: ${name} (${mbid})`);
