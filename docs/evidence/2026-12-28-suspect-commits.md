@@ -30,6 +30,12 @@ The build output held 0 source maps after the first build.
 - The request names no previous commit. Sentry's server then starts from the previous release's commit. The first release has none, so Sentry takes up to 20 recent commits ([`commits.py`](https://github.com/getsentry/sentry/blob/master/src/sentry/tasks/commits.py)).
 - Setting commits needs `org:ci`, `project:releases`, `project:write`, `project:admin` or `release:write` ([`organization.py`](https://github.com/getsentry/sentry/blob/master/src/sentry/api/bases/organization.py)). Creating the release needs the same scopes, and builds on `main` already do that.
 
-## Not proved yet
+## Proved on the real Sentry
 
-The real Sentry has not received commits. Whether the CI token can write to `penombra-api` is also unknown: if not, the first build on `main` fails. After the merge, check that the release lists its commits and both projects. Record the result here with its date.
+Checked on 28 December 2026, after the merge of #134. The build of `427abbe` passed, and the maintainer opened its release in Sentry.
+
+- The release lists commits from `menor/penombra`, from `427abbe` back to at least `d055323`. The screenshot shows 8. The full count was not recorded.
+- The release covers `penombra-web` and `penombra-api`, so the CI token can write to both.
+- The 3 releases before it show `penombra-api` too, although their builds named only `penombra-web`. The likely cause: Sentry adds a project when it receives data for that release.
+
+No new issue has arrived since, so no suspect commit has been seen yet.
