@@ -11,6 +11,7 @@ import type { Settings } from './settings.ts';
 const ARCHIVES: Record<string, string[]> = {
   'mbdump.tar.bz2': [
     'artist',
+    'artist_gid_redirect',
     'artist_type',
     'artist_credit',
     'artist_credit_name',

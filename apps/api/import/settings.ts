@@ -7,6 +7,7 @@ const Input = z.object({
   DUMP_FOLDER: z.string().min(1),
   DUMP_BASE_URL: z.url({ protocol: /^https?$/ }).endsWith('/'),
   IMPORT_OUTPUT_FOLDER: z.string().min(1),
+  EXCEPTIONS_FILE: z.string().min(1),
 });
 
 export type Settings = {
@@ -19,6 +20,8 @@ export type Settings = {
   unpackFolder: string;
   /** The folder that holds the last good catalogue files. */
   outputFolder: string;
+  /** The artists that are in or out by hand. */
+  exceptionsFile: string;
 };
 
 /** Throws an error that names each missing or invalid setting. */
@@ -39,5 +42,6 @@ export function parseSettings(
     dumpFolder: path.resolve(input.DUMP_FOLDER, input.dumpDate),
     unpackFolder: path.resolve(input.DUMP_FOLDER, 'import-unpacked'),
     outputFolder: path.resolve(input.IMPORT_OUTPUT_FOLDER),
+    exceptionsFile: path.resolve(input.EXCEPTIONS_FILE),
   };
 }

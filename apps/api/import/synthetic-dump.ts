@@ -1,4 +1,4 @@
-// A tiny synthetic dump in MusicBrainz's own format. No real data: each artist is named after its case.
+// A tiny synthetic dump in MusicBrainz's own format. Its cases: synthetic-artists.ts
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -8,44 +8,20 @@ import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { ARTISTS, UNMATCHED_EXCEPTION } from './synthetic-artists.ts';
 
 const run = promisify(execFile);
 
 type Value = string | number | boolean | null;
 type Rows = Value[][];
 
-type Artist = {
-  name: string;
-  /** How many release groups the artist has. */
-  releaseGroups: number;
-  /** How many of them carry the tag "synthwave". */
-  tagged: number;
-  /** The votes for "synthwave" on the artist. */
-  artistVotes?: number;
-  /** The votes on each tagged release group. 1 by default. */
-  votes?: number;
-  /** Another artist, credited on each release group. */
-  sharedWith?: string;
-};
-
-const ARTISTS: Artist[] = [
-  { name: 'Synthetic: exactly 10%', releaseGroups: 10, tagged: 1 },
-  { name: 'Synthetic: just below 10%', releaseGroups: 11, tagged: 1 },
-  { name: 'Synthetic: only the artist is tagged', releaseGroups: 1, tagged: 0, artistVotes: 1 },
-  { name: 'Synthetic: no release groups', releaseGroups: 0, tagged: 0, artistVotes: 1 },
-  { name: 'Synthetic: 0 votes', releaseGroups: 1, tagged: 1, artistVotes: 0, votes: 0 },
-  {
-    name: 'Synthetic: shares a release group',
-    releaseGroups: 1,
-    tagged: 0,
-    artistVotes: 1,
-    sharedWith: 'Synthetic: only credited with another',
-  },
-  { name: 'Synthetic: only credited with another', releaseGroups: 0, tagged: 0 },
-];
 const PERSON = 1;
-const SYNTHWAVE = 1;
 const TIME = '2026-01-01 00:00:00+00';
+
+const TAGS = [
+  ...new Set(['synthwave', ...ARTISTS.flatMap(({ tagged = {} }) => Object.keys(tagged))]),
+];
+const tagId = (tag: string) => TAGS.indexOf(tag) + 1;
 
 const idOf = (name: string) => ARTISTS.findIndex((other) => other.name === name) + 1;
 
@@ -53,22 +29,41 @@ const idOf = (name: string) => ARTISTS.findIndex((other) => other.name === name)
 const mbid = (kind: number, id: number) =>
   `${kind}0000000-0000-4000-8000-${String(999_999 - id).padStart(12, '0')}`;
 
+const artistMbid = (name: string) => {
+  const id = idOf(name);
+  return ARTISTS[id - 1]?.mbid ?? mbid(1, id);
+};
+
+/** The exceptions file that belongs to the dump. */
+export function syntheticExceptions() {
+  const lines = ARTISTS.filter(({ exception }) => exception).map(
+    ({ name, mergedMbid, exception }) =>
+      [name, mergedMbid ?? artistMbid(name), exception].join(','),
+  );
+  return `${['name,mbid,decision', ...lines, UNMATCHED_EXCEPTION].join('\n')}\n`;
+}
+
 /** Fills the raw MusicBrainz tables, with every column in its place. */
 function createTables() {
   const artist: Rows = [];
+  const artistRedirect: Rows = [];
   const artistCredit: Rows = [];
   const artistCreditName: Rows = [];
   const releaseGroup: Rows = [];
   const artistTag: Rows = [];
   const releaseGroupTag: Rows = [];
 
-  for (const { name, releaseGroups, tagged, artistVotes, votes = 1, sharedWith } of ARTISTS) {
+  for (const { name, releaseGroups, tagged = {}, votes = 1, ...rest } of ARTISTS) {
+    const { artistVotes, sharedWith, mergedMbid } = rest;
     const id = idOf(name);
+    const gid = artistMbid(name);
     const noDates = [null, null, null, null, null, null];
     artist.push(
-      [id, mbid(1, id), name, name, ...noDates, PERSON, null, null, '', 0, TIME, false, null, null], //
+      [id, gid, name, name, ...noDates, PERSON, null, null, '', 0, TIME, false, null, null], //
     );
-    if (artistVotes !== undefined) artistTag.push([id, SYNTHWAVE, artistVotes, TIME]);
+    if (artistVotes !== undefined) artistTag.push([id, tagId('synthwave'), artistVotes, TIME]);
+
+    if (mergedMbid) artistRedirect.push([mergedMbid, id, TIME]);
 
     const creditName = sharedWith ? `${name} & ${sharedWith}` : name;
     artistCredit.push([id, creditName, sharedWith ? 2 : 1, releaseGroups, TIME, 0, mbid(3, id)]);
@@ -79,20 +74,25 @@ function createTables() {
       const releaseGroupId = id * 100 + number;
       const title = `${name}, release group ${number}`;
       releaseGroup.push([releaseGroupId, mbid(2, releaseGroupId), title, id, null, '', 0, TIME]);
-      if (number <= tagged) releaseGroupTag.push([releaseGroupId, SYNTHWAVE, votes, TIME]);
+    }
+    for (const [tag, numbers] of Object.entries(tagged)) {
+      for (const number of numbers) {
+        releaseGroupTag.push([id * 100 + number, tagId(tag), votes, TIME]);
+      }
     }
   }
 
   return {
     'mbdump.tar.bz2': {
       artist,
+      artist_gid_redirect: artistRedirect,
       artist_type: [[PERSON, 'Person', null, 1, null, mbid(4, 1)]],
       artist_credit: artistCredit,
       artist_credit_name: artistCreditName,
       release_group: releaseGroup,
     },
     'mbdump-derived.tar.bz2': {
-      tag: [[SYNTHWAVE, 'synthwave', 1]],
+      tag: TAGS.map((tag) => [tagId(tag), tag, 1]),
       artist_tag: artistTag,
       release_group_tag: releaseGroupTag,
     },
