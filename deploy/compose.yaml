@@ -8,11 +8,12 @@ services:
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
+    # Empty publishes on all addresses, which a server needs. CI sets it to 127.0.0.1.
     ports:
-      - 80:80
-      - 443:443
+      - ${PUBLISH_ADDRESS:-}:80:80
+      - ${PUBLISH_ADDRESS:-}:443:443
       # HTTP/3
-      - 443:443/udp
+      - ${PUBLISH_ADDRESS:-}:443:443/udp
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Keeps the certificates when the container is replaced.
