@@ -9,7 +9,7 @@ test('a slow client gets its whole response after the server is told to stop', a
   const { stop } = startServer(() => new Response(body), port);
   const response = await fetch(`http://127.0.0.1:${port}`);
 
-  const stopped = stop();
+  const stopped = stop(0);
 
   expect((await response.text()).length).toBe(body.length);
   await stopped;

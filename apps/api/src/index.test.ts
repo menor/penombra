@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
 import { connect, createServer, type AddressInfo } from 'node:net';
 import { buffer } from 'node:stream/consumers';
+import { setTimeout as wait } from 'node:timers/promises';
 import { gunzipSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { parseConfig } from './config.ts';
@@ -67,6 +68,22 @@ async function startApi(settings: NodeJS.ProcessEnv) {
   return { url: `http://127.0.0.1:${port}`, stop: () => api.kill('SIGTERM'), exitCode };
 }
 
+test('a request sent 1 second after SIGTERM gets its full response, then the API exits', async () => {
+  const api = await startApi({});
+  const stoppedAt = performance.now();
+  api.stop();
+  await wait(1000);
+
+  // A router can keep sending requests for a moment after the host stops the API.
+  const response = await fetch(api.url + releaseGroupPath);
+
+  expect(await response.json()).toMatchObject({ title: 'Everyday Is Kill' });
+  // Moves a router off this connection before the API closes it.
+  expect(response.headers.get('connection')).toBe('close');
+  expect(await api.exitCode).toBe(0);
+  expect(performance.now() - stoppedAt).toBeLessThan(10_000);
+});
+
 test('a request in progress at SIGTERM gets its full response, then the API exits', async () => {
   const database = await startSlowDatabase();
   const api = await startApi({ DATABASE_URL: database.url });
@@ -74,8 +91,8 @@ test('a request in progress at SIGTERM gets its full response, then the API exit
   await database.queryHeld;
 
   api.stop();
-  // The API takes no new requests while it finishes the old one.
-  await vi.waitFor(() => expect(fetch(`${api.url}/api/openapi.json`)).rejects.toThrow());
+  // After a delay, the API takes no new requests while it finishes the old one.
+  await vi.waitFor(() => expect(fetch(`${api.url}/api/openapi.json`)).rejects.toThrow(), 5000);
   database.release();
 
   const response = await pending;
