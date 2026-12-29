@@ -1,5 +1,9 @@
 // The release cases of the synthetic dump. No real data: each release group is named after its case.
 
+export const PRIMARY_TYPES = ['Album', 'EP'] as const;
+/** In MusicBrainz's order. */
+export const SECONDARY_TYPES = ['Remix', 'Live'] as const;
+
 /** Year, month and day. */
 export type SyntheticDate = [number | null, number | null, number | null];
 
@@ -21,7 +25,8 @@ export type SyntheticReleaseGroup = {
   title: string;
   /** The credited artist. RELEASE_ARTIST by default. */
   artist?: string;
-  types?: string[];
+  primaryType?: (typeof PRIMARY_TYPES)[number];
+  secondaryTypes?: (typeof SECONDARY_TYPES)[number][];
   firstDate?: SyntheticDate;
   /** A link on the release group itself. */
   link?: string;
@@ -36,6 +41,7 @@ export const NO_LABEL_MBID = '157afde4-4bf5-4039-8ad2-5a15acc85176';
 
 const BANDCAMP = 'https://synthetic.bandcamp.com';
 
+// A later release in a list has a lower MusicBrainz ID.
 export const RELEASE_GROUPS: SyntheticReleaseGroup[] = [
   {
     title: 'Synthetic: 2 countries',
@@ -94,7 +100,14 @@ export const RELEASE_GROUPS: SyntheticReleaseGroup[] = [
   {
     title: 'Synthetic: album links next to a track link',
     releases: [
-      { links: [`${BANDCAMP}/track/a`, `${BANDCAMP}/album/c`, `${BANDCAMP}/album/b`] },
+      {
+        links: [
+          // Before the album links in alphabetical order.
+          'https://a-synthetic.bandcamp.com/track/a',
+          `${BANDCAMP}/album/c`,
+          `${BANDCAMP}/album/b`,
+        ],
+      },
       { links: [`${BANDCAMP}/track/e`, `${BANDCAMP}/track/d`] },
     ],
   },
@@ -111,17 +124,21 @@ export const RELEASE_GROUPS: SyntheticReleaseGroup[] = [
   {
     title: 'Synthetic: chosen cover',
     releases: [
-      { dates: [[2001, 1, 1]], images: ['Front'] },
       { dates: [[2002, 1, 1]], images: ['Front'], chosenForCover: true },
+      { dates: [[2001, 1, 1]], images: ['Front'] },
     ],
+  },
+  {
+    title: 'Synthetic: chosen release without a front cover',
+    releases: [{ images: ['Back'], chosenForCover: true }, { images: ['Front'] }],
   },
   {
     title: 'Synthetic: earliest cover',
     releases: [
-      { images: ['Front'] },
-      { dates: [[2003, 1, 1]], images: ['Front'] },
-      { dates: [[2002, 1, 1]], images: ['Back', 'Front'] },
       { dates: [[2001, 1, 1]], images: ['Back'] },
+      { dates: [[2002, 1, 1]], images: ['Back', 'Front'] },
+      { dates: [[2003, 1, 1]], images: ['Front'] },
+      { images: ['Front'] },
     ],
   },
   {
@@ -133,8 +150,13 @@ export const RELEASE_GROUPS: SyntheticReleaseGroup[] = [
   },
   { title: 'Synthetic: no cover', releases: [{ images: ['Back'] }, {}] },
 
-  { title: 'Synthetic: album', types: ['Album'], releases: [{}] },
-  { title: 'Synthetic: live remix EP', types: ['EP', 'Remix', 'Live'], releases: [{}] },
+  { title: 'Synthetic: album', primaryType: 'Album', releases: [{}] },
+  {
+    title: 'Synthetic: live remix EP',
+    primaryType: 'EP',
+    secondaryTypes: ['Live', 'Remix'],
+    releases: [{}],
+  },
   { title: 'Synthetic: no type', releases: [{}] },
 
   {

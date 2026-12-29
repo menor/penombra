@@ -2,15 +2,14 @@
 import {
   NO_LABEL,
   NO_LABEL_MBID,
+  PRIMARY_TYPES,
   RELEASE_ARTIST,
   RELEASE_GROUPS,
+  SECONDARY_TYPES,
   type SyntheticDate,
 } from './synthetic-releases.ts';
 import { mbid, TIME, type Rows } from './synthetic-rows.ts';
 
-const PRIMARY_TYPES = ['Album', 'EP'];
-/** In MusicBrainz's order, which is not alphabetical. */
-const SECONDARY_TYPES = ['Live', 'Remix'];
 const IMAGE_TYPES = ['Front', 'Back'];
 const COUNTRY = 1;
 const NO_DATE: SyntheticDate = [null, null, null];
@@ -27,13 +26,13 @@ const URLS = [
 ];
 
 /** The ID of a value is its place in its list, from 1. */
-const idIn = (list: string[], value: string) => list.indexOf(value) + 1;
+const idIn = (list: readonly string[], value: string) => list.indexOf(value) + 1;
 
 /** Far above the IDs of the release groups in synthetic-dump.ts. */
 const releaseGroupId = (index: number) => 90_000 + index;
 
-const typeRows = (types: string[]): Rows =>
-  types.map((name, index) => [index + 1, name, null, index, null, mbid(8, index)]);
+const typeRows = (types: readonly string[]): Rows =>
+  types.map((name, index) => [index + 1, name, null, index, null, mbid('releaseType', index)]);
 
 /** `artistId` gives the ID of an artist, which is also the ID of their artist credit. */
 export function createReleaseTables(artistId: (name: string) => number) {
@@ -51,16 +50,31 @@ export function createReleaseTables(artistId: (name: string) => number) {
   const chosenCover: Rows = [];
 
   for (const [index, releaseGroupCase] of RELEASE_GROUPS.entries()) {
-    const { title, artist = RELEASE_ARTIST, types = [], firstDate, link } = releaseGroupCase;
+    const {
+      title,
+      artist = RELEASE_ARTIST,
+      primaryType,
+      secondaryTypes = [],
+      firstDate,
+      link,
+    } = releaseGroupCase;
     const groupId = releaseGroupId(index);
     const credit = artistId(artist);
-    const primary = types.find((type) => PRIMARY_TYPES.includes(type));
-    const primaryId = primary ? idIn(PRIMARY_TYPES, primary) : null;
-    releaseGroup.push([groupId, mbid(2, groupId), title, credit, primaryId, '', 0, TIME]);
+    const primaryId = primaryType ? idIn(PRIMARY_TYPES, primaryType) : null;
+    releaseGroup.push([
+      groupId,
+      mbid('releaseGroup', groupId),
+      title,
+      credit,
+      primaryId,
+      '',
+      0,
+      TIME,
+    ]);
     releaseGroupMeta.push(
       [groupId, releaseGroupCase.releases.length, ...(firstDate ?? NO_DATE), null, null], //
     );
-    for (const type of types.filter((name) => SECONDARY_TYPES.includes(name))) {
+    for (const type of secondaryTypes) {
       secondaryTypeJoin.push([groupId, idIn(SECONDARY_TYPES, type), TIME]);
     }
     if (link) releaseGroupUrl.push([1, 1, groupId, idIn(URLS, link), 0, TIME, 0, '', '']);
@@ -71,7 +85,7 @@ export function createReleaseTables(artistId: (name: string) => number) {
       const id = groupId * 10 + position;
       const name = `${title}, release ${position + 1}`;
       const unused = [null, null, null, null, null];
-      release.push([id, mbid(6, id), name, credit, groupId, ...unused, '', 0, -1, TIME]);
+      release.push([id, mbid('release', id), name, credit, groupId, ...unused, '', 0, -1, TIME]);
       for (const [country, date] of dates.entries()) {
         releaseCountry.push([id, COUNTRY + country, ...date]);
       }
@@ -107,12 +121,12 @@ export function createReleaseTables(artistId: (name: string) => number) {
       release_label: releaseLabel,
       label: LABELS.map((name, index) => {
         const id = index + 1;
-        const gid = name === NO_LABEL ? NO_LABEL_MBID : mbid(7, id);
+        const gid = name === NO_LABEL ? NO_LABEL_MBID : mbid('label', id);
         return [id, gid, name, ...NO_DATE, ...NO_DATE, null, null, null, '', 0, TIME, false];
       }),
       l_release_url: releaseUrl,
       l_release_group_url: releaseGroupUrl,
-      url: URLS.map((url, index) => [index + 1, mbid(9, index), url, 0, TIME]),
+      url: URLS.map((url, index) => [index + 1, mbid('url', index), url, 0, TIME]),
     },
     coverArt: {
       'cover_art_archive.art_type': typeRows(IMAGE_TYPES),

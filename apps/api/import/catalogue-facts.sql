@@ -30,7 +30,7 @@ union all
 select release, date_year, date_month, date_day from release_unknown_country;
 
 -- An unknown part sorts last, so "May 2017" wins over "2017".
-create unlogged table first_release_date as
+create unlogged table earliest_release_date as
 select distinct on (release) release, year, month, day
 from release_date
 where release in (
@@ -42,7 +42,7 @@ create unlogged table admitted_release as
 select release.id, release.gid, release.name, release.release_group, year, month, day
 from release
 join admitted_release_group on admitted_release_group.id = release.release_group
-left join first_release_date on first_release_date.release = release.id;
+left join earliest_release_date on earliest_release_date.release = release.id;
 
 -- MusicBrainz's "[no label]". It states that a release has no label, so it is a fact, not a label.
 create unlogged table no_label as
@@ -103,7 +103,7 @@ join front_cover on front_cover.release = admitted_release.id
 left join cover_art_archive.release_group_cover_art chosen on chosen.release = admitted_release.id
 order by admitted_release.release_group, chosen.release is null, year, month, day, admitted_release.gid;
 
-create unlogged table release_group_type as
+create unlogged table type_of_release_group as
 select release_group.id as release_group, 1 as level, 0 as child_order, type.name
 from release_group
 join release_group_primary_type type on type.id = release_group.type
@@ -115,7 +115,7 @@ join release_group_secondary_type type on type.id = secondary_type;
 -- The primary type comes first, such as "Album". Then the secondary ones, such as "Live".
 create unlogged table release_group_types as
 select release_group, array_agg(name order by level, child_order, name) as types
-from release_group_type
+from type_of_release_group
 where release_group in (select id from admitted_release_group)
 group by release_group;
 

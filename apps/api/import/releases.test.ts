@@ -18,17 +18,13 @@ beforeAll(async () => {
   return cleanUp;
 }, TIMEOUT);
 
-function findRelease(title: string) {
-  const release = releases.find((row) => row.title === title);
-  if (!release) throw new Error(`No release "${title}"`);
-  return release;
+function findByTitle(rows: ReturnType<typeof parseRows>, title: string) {
+  const found = rows.find((row) => row.title === title);
+  if (!found) throw new Error(`No row "${title}"`);
+  return found;
 }
-
-function findReleaseGroup(title: string) {
-  const releaseGroup = releaseGroups.find((row) => row.title === title);
-  if (!releaseGroup) throw new Error(`No release group "${title}"`);
-  return releaseGroup;
-}
+const findRelease = (title: string) => findByTitle(releases, title);
+const findReleaseGroup = (title: string) => findByTitle(releaseGroups, title);
 
 /** The names of the labels that published a release. */
 function labelsOf(title: string) {
@@ -128,15 +124,16 @@ test.for([
 
 test.for([
   { title: 'Synthetic: album', types: '{Album}' },
-  { title: 'Synthetic: live remix EP', types: '{EP,Live,Remix}' },
+  { title: 'Synthetic: live remix EP', types: '{EP,Remix,Live}' },
   { title: 'Synthetic: no type', types: '{}' },
 ])('$title has the types $types', ({ title, types }) => {
   expect(findReleaseGroup(title).types).toBe(types);
 });
 
 test.for([
-  { title: 'Synthetic: chosen cover', release: 2 },
-  { title: 'Synthetic: earliest cover', release: 3 },
+  { title: 'Synthetic: chosen cover', release: 1 },
+  { title: 'Synthetic: chosen release without a front cover', release: 2 },
+  { title: 'Synthetic: earliest cover', release: 2 },
   // Release 2 has the lower MusicBrainz ID.
   { title: 'Synthetic: 2 covers of the same day', release: 2 },
 ])('the cover of $title is on release $release', ({ title, release }) => {

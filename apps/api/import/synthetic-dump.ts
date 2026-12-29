@@ -26,7 +26,7 @@ const idOf = (name: string) => ARTISTS.findIndex((other) => other.name === name)
 
 const artistMbid = (name: string) => {
   const id = idOf(name);
-  return ARTISTS[id - 1]?.mbid ?? mbid(1, id);
+  return ARTISTS[id - 1]?.mbid ?? mbid('artist', id);
 };
 
 /** The exceptions file that belongs to the dump. */
@@ -45,7 +45,8 @@ function createTables() {
   const artistCredit: Rows = [];
   const artistCreditName: Rows = [];
   const releaseTables = createReleaseTables(idOf);
-  const { releaseGroup, releaseGroupMeta } = releaseTables;
+  const releaseGroup: Rows = [];
+  const releaseGroupMeta: Rows = [];
   const artistTag: Rows = [];
   const releaseGroupTag: Rows = [];
 
@@ -63,14 +64,31 @@ function createTables() {
     if (mergedMbid) artistRedirect.push([mergedMbid, id, TIME]);
 
     const creditName = sharedWith ? `${name} & ${sharedWith}` : name;
-    artistCredit.push([id, creditName, sharedWith ? 2 : 1, releaseGroups, TIME, 0, mbid(3, id)]);
+    artistCredit.push([
+      id,
+      creditName,
+      sharedWith ? 2 : 1,
+      releaseGroups,
+      TIME,
+      0,
+      mbid('artistCredit', id),
+    ]);
     artistCreditName.push([id, 0, id, name, sharedWith ? ' & ' : '']);
     if (sharedWith) artistCreditName.push([id, 1, idOf(sharedWith), sharedWith, '']);
 
     for (let number = 1; number <= releaseGroups; number++) {
       const releaseGroupId = id * 100 + number;
       const title = `${name}, release group ${number}`;
-      releaseGroup.push([releaseGroupId, mbid(2, releaseGroupId), title, id, null, '', 0, TIME]);
+      releaseGroup.push([
+        releaseGroupId,
+        mbid('releaseGroup', releaseGroupId),
+        title,
+        id,
+        null,
+        '',
+        0,
+        TIME,
+      ]);
       releaseGroupMeta.push([releaseGroupId, 0, null, null, null, null, null]);
     }
     for (const [tag, numbers] of Object.entries(tagged)) {
@@ -84,17 +102,17 @@ function createTables() {
     'mbdump.tar.bz2': {
       artist,
       artist_gid_redirect: artistRedirect,
-      artist_type: [[PERSON, 'Person', null, 1, null, mbid(4, 1)]],
+      artist_type: [[PERSON, 'Person', null, 1, null, mbid('artistType', 1)]],
       artist_credit: artistCredit,
       artist_credit_name: artistCreditName,
-      release_group: releaseGroup,
+      release_group: [...releaseGroup, ...releaseTables.releaseGroup],
       ...releaseTables.main,
     },
     'mbdump-derived.tar.bz2': {
       tag: TAGS.map((tag) => [tagId(tag), tag, 1]),
       artist_tag: artistTag,
       release_group_tag: releaseGroupTag,
-      release_group_meta: releaseGroupMeta,
+      release_group_meta: [...releaseGroupMeta, ...releaseTables.releaseGroupMeta],
     },
     'mbdump-cover-art-archive.tar.bz2': releaseTables.coverArt,
   } satisfies Record<string, Record<string, Rows>>;
