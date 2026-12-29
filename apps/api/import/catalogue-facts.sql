@@ -48,6 +48,11 @@ left join earliest_release_date on earliest_release_date.release = release.id;
 create unlogged table no_label as
 select id from label where gid = '157afde4-4bf5-4039-8ad2-5a15acc85176';
 
+create unlogged table self_released as
+select distinct release
+from release_label
+where label in (select id from no_label);
+
 -- An album link wins over a track link.
 create unlogged table bandcamp_link as
 select distinct on (admitted_release.id) admitted_release.id as release, url
@@ -65,12 +70,11 @@ select
   year as release_year,
   month as release_month,
   day as release_day,
-  admitted_release.id in (
-    select release from release_label where label in (select id from no_label)
-  ) as self_released,
+  self_released.release is not null as self_released,
   bandcamp_link.url as bandcamp_url
 from admitted_release
 join release_group on release_group.id = admitted_release.release_group
+left join self_released on self_released.release = admitted_release.id
 left join bandcamp_link on bandcamp_link.release = admitted_release.id;
 
 -- Distinct, because a label can give 1 release several catalogue numbers.
