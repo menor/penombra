@@ -31,3 +31,5 @@ Commit your work following `.agents/skills/yo-commit/SKILL.md`.
 Then call the Skill tool with "mattpocock-skills:code-review", with the base branch as the fixed point. It reviews committed work only, which is why the commit comes first. Fix what it finds and commit the fixes the same way.
 
 Finish by opening a draft pull request following `.agents/skills/yo-pr/SKILL.md`. Report its link. Also give the command that removes the worktree after the merge: `git worktree remove .claude/worktrees/<N>`.
+
+If a criterion can only pass after the merge, name it and give `gh issue reopen <N>`, to run right after the merge. When the user reports the merge, run it yourself if the ticket is closed, then check the criterion. Close the ticket once it passes.
