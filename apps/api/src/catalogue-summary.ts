@@ -1,0 +1,27 @@
+// The format of the catalogue files, shared by the import and the loader:
+// docs/adr/0017-ship-the-catalogue-in-the-image.md
+import { z } from 'zod';
+
+/** The day and time in the name of a MusicBrainz dump, such as "20261226-002605". */
+export const DumpDate = z.string().regex(/^\d{8}-\d{6}$/);
+
+/** One file per table. A table comes after the tables it points to. */
+export const CATALOGUE_TABLES = ['artist', 'release_group', 'release_group_artist'] as const;
+export type CatalogueTable = (typeof CATALOGUE_TABLES)[number];
+
+export const CatalogueSummary = z.strictObject({
+  dumpDate: DumpDate,
+  tables: z.record(
+    z.enum(CATALOGUE_TABLES),
+    z.strictObject({
+      rows: z.number().int().nonnegative(),
+      /** Of the uncompressed content: zlib versions compress differently. */
+      sha256: z.hash('sha256'),
+    }),
+  ),
+});
+export type CatalogueSummary = z.infer<typeof CatalogueSummary>;
+
+export const SUMMARY_FILE = 'summary.json';
+/** Tab-separated `COPY` text with a header line, gzipped. */
+export const tableFile = (table: CatalogueTable) => `${table}.tsv.gz`;

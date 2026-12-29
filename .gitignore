@@ -5,6 +5,10 @@ build/
 coverage/
 *.tsbuildinfo
 
+# MusicBrainz dumps and the catalogue files made from them
+/dumps/
+/catalogue*/
+
 # Python
 __pycache__/
 .venv/
