@@ -30,9 +30,8 @@ services:
   penombra:
     image: ${PENOMBRA_IMAGE:?}
     restart: unless-stopped
-    # The API takes requests for 3 more seconds, then gives up on stuck ones after another 6
-    # (apps/api/src/index.ts). Docker's default wait differs per install: Docker Desktop was
-    # measured at 3 seconds.
+    # The API gives up on stuck requests after 9 seconds (apps/api/src/index.ts). Docker's default
+    # wait differs per install: Docker Desktop was measured at 3 seconds.
     stop_grace_period: 10s
     networks: [edge, data]
     # The API writes no files and needs no Linux capabilities.

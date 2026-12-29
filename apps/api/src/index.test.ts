@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
 import { connect, createServer, type AddressInfo } from 'node:net';
 import { buffer } from 'node:stream/consumers';
-import { setTimeout } from 'node:timers/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { gunzipSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { parseConfig } from './config.ts';
@@ -72,12 +72,14 @@ test('a request sent 1 second after SIGTERM gets its full response, then the API
   const api = await startApi({});
   const stoppedAt = performance.now();
   api.stop();
-  await setTimeout(1000);
+  await wait(1000);
 
   // A router can keep sending requests for a moment after the host stops the API.
   const response = await fetch(api.url + releaseGroupPath);
 
   expect(await response.json()).toMatchObject({ title: 'Everyday Is Kill' });
+  // Moves a router off this connection before the API closes it.
+  expect(response.headers.get('connection')).toBe('close');
   expect(await api.exitCode).toBe(0);
   expect(performance.now() - stoppedAt).toBeLessThan(10_000);
 });

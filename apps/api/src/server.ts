@@ -1,12 +1,14 @@
 import type { Server } from 'node:http';
 import { Server as TcpServer, type Socket } from 'node:net';
+import { setTimeout as wait } from 'node:timers/promises';
 import { serve, type Http2Bindings, type HttpBindings } from '@hono/node-server';
 
 type Connection = HttpBindings | Http2Bindings;
 type Fetch = (request: Request, connection: Connection) => Response | Promise<Response>;
 
 /**
- * `stop` takes no new connections and lets each request in progress finish.
+ * `stop` keeps taking requests for `delayMs`, and closes each connection after its response.
+ * Then it takes no new connections and lets each request in progress finish.
  * It resolves once every connection is closed.
  */
 export function startServer(fetch: Fetch, port: number) {
@@ -40,13 +42,15 @@ export function startServer(fetch: Fetch, port: number) {
     });
   });
 
-  const stop = () =>
-    new Promise<void>((resolve) => {
-      stopping = true;
+  const stop = async (delayMs: number) => {
+    stopping = true;
+    await wait(delayMs);
+    await new Promise<void>((resolve) => {
       // Not `server.close()`: it also destroys connections that Node calls idle. Those include
       // a slow client that has not received its whole response yet.
       TcpServer.prototype.close.call(server, () => resolve());
       for (const socket of idleSockets) socket.destroySoon();
     });
+  };
   return { stop };
 }

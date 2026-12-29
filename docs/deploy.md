@@ -23,7 +23,7 @@ flowchart TD
 1. A merge starts 4 checks in [`check.yml`](../.github/workflows/check.yml). They run at the same time.
 2. `publish` pushes the image that `smoke` tested to `ghcr.io/menor/penombra`. The tag is the commit hash.
 3. `deploy` runs [`deploy/omegon.sh`](../deploy/omegon.sh), which sends that hash to Omegon's deploy API. Omegon answers 204 before the new version serves.
-4. Omegon stops the old container, then starts the new one. The old one takes requests for 3 more seconds. Traffic waits until `/api/health` answers 200, which needs a working database.
+4. Omegon tells the old container to stop. The API takes requests for 3 more seconds, then exits. Then Omegon starts the new one. Traffic waits until `/api/health` answers 200, which needs a working database.
 5. The script asks the public site for its commit hash, for up to 180 seconds. Then the smoke test runs against the site.
 
 `deploy` skips a commit that is no longer the newest on `main`. That newer commit gets its own deploy.
