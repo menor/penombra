@@ -84,13 +84,14 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 - ~~Exit: public URL shows a row from the database. Green badge.~~ Passed: [evidence](docs/evidence/2026-12-23-phase-1-exit.md).
 
 **Phase 2. Data (4 to 5 days)**
-- Import script: dumps in, catalogue out. Repeatable. How: ADR 0016. How it reaches production: ADR 0017.
+- Import script: dumps in, catalogue out. Repeatable. How: ADR 0016. How it reaches production: ADR 0017. How a refresh works: ADR 0018.
 - Schema: artists, release groups, releases, labels, tags, links, cover art ids. Which facts: ADR 0015.
 - Record true row counts. Replace the estimates in this file.
 - Exit: counts match the script output. Import reruns cleanly.
 
 **Phase 3. Catalogue UI (5 to 6 days)**
 - Cover grid, dense table, filters, live counts, artist page.
+- Footer with dump date and licence, and redirects for merged IDs: ADR 0018.
 - Full-text search with trigram index. Measure before and after.
 - Baseline measurements for S3 to S6.
 - Exit: S3 recorded. Guest can browse.
@@ -98,7 +99,7 @@ Each phase ends with something that runs on the public URL. Do not start the nex
 **Phase 4. Accounts and lists (4 to 5 days)**
 - Choose a backup method and test a restore before storing member data (#75).
 - Sessions, sign up, sign in, delete account.
-- Lists: create, add, remove, reorder, public or private, share page, optional link.
+- Lists: create, add, remove, reorder, public or private, share page, optional link. Entries that left the catalogue: ADR 0018.
 - Security tests for S12.
 - Exit: S12 passes.
 

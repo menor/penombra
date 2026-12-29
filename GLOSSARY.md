@@ -8,6 +8,10 @@ A visual catalogue of synthwave and its close relatives: dark synth, retrowave a
 Penombra's copy of the MusicBrainz artists whose tags place them in synthwave or a close relative, with all their release groups. Exceptions are added or left out by hand. It also holds the various-artists compilations that carry a core tag.
 _Avoid_: dataset, database, library
 
+**Refresh**:
+Replacing the catalogue with one built from a newer MusicBrainz dump. Release groups can join, leave or merge.
+_Avoid_: update, sync, reimport
+
 **Artist**:
 A person or group credited on a release group, as MusicBrainz records it.
 _Avoid_: band, act
@@ -71,7 +75,7 @@ A named, ordered set of entries with one owner. It is private or public.
 _Avoid_: collection, playlist, crate
 
 **Entry**:
-One release group in one list, with its position and an optional entry link. A release group appears at most once per list.
+One release group in one list, with its position and an optional entry link. A release group appears at most once per list. An entry stays when its release group leaves the catalogue.
 _Avoid_: item, list item
 
 ## Links
