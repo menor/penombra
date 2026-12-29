@@ -16,9 +16,24 @@ const ARCHIVES: Record<string, string[]> = {
     'artist_credit',
     'artist_credit_name',
     'release_group',
+    'release_group_primary_type',
+    'release_group_secondary_type',
+    'release_group_secondary_type_join',
+    'release',
+    'release_country',
+    'release_unknown_country',
+    'release_label',
+    'label',
+    'l_release_url',
+    'url',
   ],
-  'mbdump-derived.tar.bz2': ['tag', 'artist_tag', 'release_group_tag'],
-  'mbdump-cover-art-archive.tar.bz2': [],
+  'mbdump-derived.tar.bz2': ['tag', 'artist_tag', 'release_group_tag', 'release_group_meta'],
+  'mbdump-cover-art-archive.tar.bz2': [
+    'cover_art_archive.art_type',
+    'cover_art_archive.cover_art',
+    'cover_art_archive.cover_art_type',
+    'cover_art_archive.release_group_cover_art',
+  ],
 };
 export const RAW_TABLES = Object.values(ARCHIVES).flat();
 const CHECKSUM_FILE = 'SHA256SUMS';
@@ -58,7 +73,6 @@ export async function unpackDump({ dumpFolder, unpackFolder: folder }: Settings)
   await remove();
   await mkdir(folder);
   const unpack = async ([archive, tables]: [string, string[]]) => {
-    if (tables.length === 0) return;
     const members = tables.map((table) => `mbdump/${table}`);
     // `tar` fails when a table is missing from the archive.
     await promisify(execFile)('tar', [

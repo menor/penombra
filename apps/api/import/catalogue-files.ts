@@ -20,6 +20,9 @@ const ROW_ORDER: Record<CatalogueTable, string> = {
   artist: 'mbid',
   release_group: 'mbid',
   release_group_artist: 'release_group, position',
+  release: 'mbid',
+  label: 'mbid',
+  release_label: 'release, label',
 };
 
 /** Replacing deletes the folder, so a wrong setting must not cost the owner other files. */

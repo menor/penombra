@@ -6,7 +6,14 @@ import { z } from 'zod';
 export const DumpDate = z.string().regex(/^\d{8}-\d{6}$/);
 
 /** One file per table. A table comes after the tables it points to. */
-export const CATALOGUE_TABLES = ['artist', 'release_group', 'release_group_artist'] as const;
+export const CATALOGUE_TABLES = [
+  'artist',
+  'release_group',
+  'release_group_artist',
+  'release',
+  'label',
+  'release_label',
+] as const;
 export type CatalogueTable = (typeof CATALOGUE_TABLES)[number];
 
 export const CatalogueSummary = z.strictObject({

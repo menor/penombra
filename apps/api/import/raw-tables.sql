@@ -89,3 +89,155 @@ create unlogged table release_group_tag (
   count integer,
   last_updated timestamptz
 );
+
+create unlogged table release_group_meta (
+  id integer,
+  release_count integer,
+  first_release_date_year smallint,
+  first_release_date_month smallint,
+  first_release_date_day smallint,
+  rating smallint,
+  rating_count integer
+);
+
+create unlogged table release_group_primary_type (
+  id integer,
+  name text,
+  parent integer,
+  child_order integer,
+  description text,
+  gid uuid
+);
+
+create unlogged table release_group_secondary_type (
+  id integer,
+  name text,
+  parent integer,
+  child_order integer,
+  description text,
+  gid uuid
+);
+
+create unlogged table release_group_secondary_type_join (
+  release_group integer,
+  secondary_type integer,
+  created timestamptz
+);
+
+create unlogged table release (
+  id integer,
+  gid uuid,
+  name text,
+  artist_credit integer,
+  release_group integer,
+  status integer,
+  packaging integer,
+  language integer,
+  script integer,
+  barcode text,
+  comment text,
+  edits_pending integer,
+  quality smallint,
+  last_updated timestamptz
+);
+
+create unlogged table release_country (
+  release integer,
+  country integer,
+  date_year smallint,
+  date_month smallint,
+  date_day smallint
+);
+
+create unlogged table release_unknown_country (
+  release integer,
+  date_year smallint,
+  date_month smallint,
+  date_day smallint
+);
+
+create unlogged table release_label (
+  id integer,
+  release integer,
+  label integer,
+  catalog_number text,
+  last_updated timestamptz
+);
+
+create unlogged table label (
+  id integer,
+  gid uuid,
+  name text,
+  begin_date_year smallint,
+  begin_date_month smallint,
+  begin_date_day smallint,
+  end_date_year smallint,
+  end_date_month smallint,
+  end_date_day smallint,
+  label_code integer,
+  type integer,
+  area integer,
+  comment text,
+  edits_pending integer,
+  last_updated timestamptz,
+  ended boolean
+);
+
+-- Connects a release (entity0) to a URL (entity1).
+create unlogged table l_release_url (
+  id integer,
+  link integer,
+  entity0 integer,
+  entity1 integer,
+  edits_pending integer,
+  last_updated timestamptz,
+  link_order integer,
+  entity0_credit text,
+  entity1_credit text
+);
+
+create unlogged table url (
+  id integer,
+  gid uuid,
+  url text,
+  edits_pending integer,
+  last_updated timestamptz
+);
+
+-- Source: admin/sql/caa/CreateTables.sql in metabrainz/musicbrainz-server.
+create schema cover_art_archive;
+
+create unlogged table cover_art_archive.art_type (
+  id integer,
+  name text,
+  parent integer,
+  child_order integer,
+  description text,
+  gid uuid
+);
+
+create unlogged table cover_art_archive.cover_art (
+  id bigint,
+  release integer,
+  comment text,
+  edit integer,
+  ordering integer,
+  date_uploaded timestamptz,
+  edits_pending integer,
+  mime_type text,
+  filesize integer,
+  thumb_250_filesize integer,
+  thumb_500_filesize integer,
+  thumb_1200_filesize integer
+);
+
+create unlogged table cover_art_archive.cover_art_type (
+  id bigint,
+  type_id integer
+);
+
+-- The release that MusicBrainz users chose for the cover of a release group.
+create unlogged table cover_art_archive.release_group_cover_art (
+  release_group integer,
+  release integer
+);

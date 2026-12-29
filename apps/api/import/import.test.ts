@@ -46,26 +46,32 @@ test('the files hold the facts of each row, in the order of their MusicBrainz ID
     mbid: '20000000-0000-4000-8000-000000999398',
     title: 'Synthetic: shares a release group, release group 1',
     artist_credit: 'Synthetic: shares a release group & Synthetic: only credited with another',
+    first_release_year: null,
+    first_release_month: null,
+    first_release_day: null,
+    types: '{}',
+    cover_release: null,
   });
 });
 
 test('the summary holds the dump date, and the row count and checksum of each file', () => {
-  const sha256 = (file: string) =>
-    createHash('sha256')
-      .update(gunzipSync(files[file] ?? ''))
-      .digest('hex');
-
-  const rows = (file: string) => parseRows(files[file]).length;
+  const factsOf = (table: string) => {
+    const content = gunzipSync(files[`${table}.tsv.gz`] ?? '');
+    return {
+      rows: parseRows(files[`${table}.tsv.gz`]).length,
+      sha256: createHash('sha256').update(content).digest('hex'),
+    };
+  };
 
   expect(JSON.parse(String(files['summary.json']))).toEqual({
     dumpDate: DATE,
     tables: {
-      artist: { rows: rows('artist.tsv.gz'), sha256: sha256('artist.tsv.gz') },
-      release_group: { rows: rows('release_group.tsv.gz'), sha256: sha256('release_group.tsv.gz') },
-      release_group_artist: {
-        rows: rows('release_group_artist.tsv.gz'),
-        sha256: sha256('release_group_artist.tsv.gz'),
-      },
+      artist: factsOf('artist'),
+      release_group: factsOf('release_group'),
+      release_group_artist: factsOf('release_group_artist'),
+      release: factsOf('release'),
+      label: factsOf('label'),
+      release_label: factsOf('release_label'),
     },
   });
 });

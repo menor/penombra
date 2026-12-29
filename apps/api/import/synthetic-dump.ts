@@ -1,4 +1,5 @@
-// A tiny synthetic dump in MusicBrainz's own format. Its cases: synthetic-artists.ts
+// A tiny synthetic dump in MusicBrainz's own format.
+// Its cases: synthetic-artists.ts and synthetic-releases.ts
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -9,14 +10,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { ARTISTS, UNMATCHED_EXCEPTION } from './synthetic-artists.ts';
+import { createReleaseTables } from './synthetic-release-tables.ts';
+import { mbid, TIME, type Rows, type Value } from './synthetic-rows.ts';
 
 const run = promisify(execFile);
 
-type Value = string | number | boolean | null;
-type Rows = Value[][];
-
 const PERSON = 1;
-const TIME = '2026-01-01 00:00:00+00';
 
 const TAGS = [
   ...new Set(['synthwave', ...ARTISTS.flatMap(({ tagged = {} }) => Object.keys(tagged))]),
@@ -24,10 +23,6 @@ const TAGS = [
 const tagId = (tag: string) => TAGS.indexOf(tag) + 1;
 
 const idOf = (name: string) => ARTISTS.findIndex((other) => other.name === name) + 1;
-
-/** Counts down, so the rows are not already sorted by MusicBrainz ID. */
-const mbid = (kind: number, id: number) =>
-  `${kind}0000000-0000-4000-8000-${String(999_999 - id).padStart(12, '0')}`;
 
 const artistMbid = (name: string) => {
   const id = idOf(name);
@@ -49,7 +44,8 @@ function createTables() {
   const artistRedirect: Rows = [];
   const artistCredit: Rows = [];
   const artistCreditName: Rows = [];
-  const releaseGroup: Rows = [];
+  const releaseTables = createReleaseTables(idOf);
+  const { releaseGroup, releaseGroupMeta } = releaseTables;
   const artistTag: Rows = [];
   const releaseGroupTag: Rows = [];
 
@@ -75,6 +71,7 @@ function createTables() {
       const releaseGroupId = id * 100 + number;
       const title = `${name}, release group ${number}`;
       releaseGroup.push([releaseGroupId, mbid(2, releaseGroupId), title, id, null, '', 0, TIME]);
+      releaseGroupMeta.push([releaseGroupId, 0, null, null, null, null, null]);
     }
     for (const [tag, numbers] of Object.entries(tagged)) {
       for (const number of numbers) {
@@ -91,13 +88,15 @@ function createTables() {
       artist_credit: artistCredit,
       artist_credit_name: artistCreditName,
       release_group: releaseGroup,
+      ...releaseTables.main,
     },
     'mbdump-derived.tar.bz2': {
       tag: TAGS.map((tag) => [tagId(tag), tag, 1]),
       artist_tag: artistTag,
       release_group_tag: releaseGroupTag,
+      release_group_meta: releaseGroupMeta,
     },
-    'mbdump-cover-art-archive.tar.bz2': { cover_art: [] },
+    'mbdump-cover-art-archive.tar.bz2': releaseTables.coverArt,
   } satisfies Record<string, Record<string, Rows>>;
 }
 
