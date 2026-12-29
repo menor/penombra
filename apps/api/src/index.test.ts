@@ -105,8 +105,11 @@ test('a request that never finishes cannot hold the API open for 10 seconds', as
 
 /** Sends enough requests that a 10% sample cannot miss them all: the odds are 1 in 10^9. */
 async function sendManyRequests(url: string, headers: Record<string, string>) {
-  const requests = Array.from({ length: 200 }, () => fetch(url, { headers }));
-  for (const response of await Promise.all(requests)) await response.text();
+  // In batches: macOS resets connections when more than 128 wait to be accepted.
+  for (let batch = 0; batch < 4; batch++) {
+    const requests = Array.from({ length: 50 }, () => fetch(url, { headers }));
+    for (const response of await Promise.all(requests)) await response.text();
+  }
 }
 
 test('an error reaches Sentry with its release, even just before a stop', async () => {
