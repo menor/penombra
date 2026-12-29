@@ -84,6 +84,9 @@ jobs:
     env:
       # `pnpm stack:up` builds this into the image. The smoke test expects the site to report it.
       RELEASE: ${{ github.sha }}
+      # Some GitHub machines already use 127.0.0.2:443, so Caddy can't publish on all addresses.
+      # Remove once GitHub fixes it: https://github.com/actions/runner-images/issues/15496
+      PUBLISH_ADDRESS: 127.0.0.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
