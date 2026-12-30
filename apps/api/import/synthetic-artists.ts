@@ -1,4 +1,5 @@
-// The admission cases of the synthetic dump. No real data: each artist is named after its case.
+// The artists of the synthetic dump: the admission cases, then the ones in synthetic-artist-facts.ts.
+// No real data: each artist is named after its case.
 
 import { FACT_ARTISTS, type ArtistFacts } from './synthetic-artist-facts.ts';
 import { RELEASE_ARTIST } from './synthetic-releases.ts';
@@ -17,7 +18,7 @@ export type SyntheticArtist = {
   sharedWith?: string;
   /** Their line in the exceptions file. */
   exception?: 'in' | 'out';
-  /** The ID of an artist that was merged into this one. An exception still has it. */
+  /** The ID of an artist that was merged into this one. Their line in the exceptions file uses it. */
   mergedMbid?: string;
   /** Their MusicBrainz ID, when the import has to know it. */
   mbid?: string;

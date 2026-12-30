@@ -1,5 +1,5 @@
 // A tiny synthetic dump in MusicBrainz's own format.
-// Its cases: synthetic-artists.ts and synthetic-releases.ts
+// Its cases: synthetic-artists.ts, synthetic-artist-facts.ts, synthetic-links.ts and synthetic-releases.ts
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';

@@ -24,6 +24,7 @@ test.for([
   { name: 'Synthetic: based in a country', country: 'ES' },
   { name: 'Synthetic: based in a region', country: 'ES' },
   { name: 'Synthetic: based in a city', country: 'ES' },
+  { name: 'Synthetic: based in a city that changed country', country: 'ES' },
   { name: 'Synthetic: based in an area without a code', country: null },
   { name: 'Synthetic: based nowhere', country: null },
 ])('$name has the country $country', ({ name, country }) => {

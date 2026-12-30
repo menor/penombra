@@ -9,12 +9,20 @@ type Area = {
   code?: string;
   /** The larger areas that this one belongs to. */
   partOf?: string[];
+  /** The larger areas that it belonged to before. */
+  formerlyPartOf?: string[];
 };
 
 const AREAS: Area[] = [
   { name: 'Synthetic: country', code: 'ES' },
   { name: 'Synthetic: region', partOf: ['Synthetic: country'] },
   { name: 'Synthetic: city', partOf: ['Synthetic: region'] },
+  { name: 'Synthetic: former country', code: 'DD' },
+  {
+    name: 'Synthetic: city that changed country',
+    partOf: ['Synthetic: region'],
+    formerlyPartOf: ['Synthetic: former country'],
+  },
   { name: 'Synthetic: area without a code' },
 ];
 
@@ -51,6 +59,9 @@ export const FACT_ARTISTS: SyntheticArtist[] = [
   admitted('Synthetic: based in a country', { area: 'Synthetic: country' }),
   admitted('Synthetic: based in a region', { area: 'Synthetic: region' }),
   admitted('Synthetic: based in a city', { area: 'Synthetic: city' }),
+  admitted('Synthetic: based in a city that changed country', {
+    area: 'Synthetic: city that changed country',
+  }),
   admitted('Synthetic: based in an area without a code', {
     area: 'Synthetic: area without a code',
   }),
@@ -116,6 +127,8 @@ const LINK_TYPES = {
   'is person': 'dd9886f2-1dfe-4270-97db-283f6839a666',
 };
 type LinkType = keyof typeof LINK_TYPES;
+/** The ID of a "part of" link that has ended. */
+const FORMER_PART_OF = 100;
 const linkId = (type: LinkType) => Object.keys(LINK_TYPES).indexOf(type) + 1;
 
 /** The rows of a table that links entity 0 to entity 1. */
@@ -129,11 +142,10 @@ const linkRows = (links: { type: LinkType; from: number; to: number }[]): Rows =
 export function createArtistFactTables(artistId: (name: string) => number) {
   return {
     iso_3166_1: AREAS.flatMap(({ name, code }) => (code ? [[areaId(name), code]] : [])),
-    l_area_area: linkRows(
-      AREAS.flatMap(({ name, partOf = [] }) =>
-        partOf.map((larger) => ({ type: 'part of', from: areaId(larger), to: areaId(name) })),
-      ),
-    ),
+    l_area_area: AREAS.flatMap(({ name, partOf = [], formerlyPartOf = [] }) => [
+      ...partOf.map((larger) => linkRow(1, linkId('part of'), areaId(larger), areaId(name))),
+      ...formerlyPartOf.map((larger) => linkRow(1, FORMER_PART_OF, areaId(larger), areaId(name))),
+    ]),
     l_artist_artist: linkRows(
       FACT_ARTISTS.flatMap(({ name, facts: { members = [], performsAs = [] } = {} }) => [
         ...members.map((member) => ({
@@ -148,7 +160,10 @@ export function createArtistFactTables(artistId: (name: string) => number) {
         })),
       ]),
     ),
-    link: Object.values(LINK_TYPES).map((_, index) => linkInfoRow(index + 1, index + 1, false)),
+    link: [
+      ...Object.values(LINK_TYPES).map((_, index) => linkInfoRow(index + 1, index + 1, false)),
+      linkInfoRow(FORMER_PART_OF, linkId('part of'), true),
+    ],
     link_type: Object.entries(LINK_TYPES).map(([name, gid], index) => {
       const phrases = ['', '', ''];
       return [index + 1, null, 0, gid, '', '', name, null, ...phrases, TIME, false, true, 0, 0];

@@ -6,7 +6,7 @@ select entity1 as area, entity0 as parent
 from l_area_area
 join link on link.id = l_area_area.link
 join link_type on link_type.id = link.link_type
-where link_type.gid = 'de7cc874-8b1b-3a05-8272-f3834c968fb7';
+where link_type.gid = 'de7cc874-8b1b-3a05-8272-f3834c968fb7' and not link.ended;
 
 -- Walks up from the area of an artist and stops at the first one with a country code.
 create unlogged table area_country as
@@ -46,7 +46,7 @@ join link on link.id = l_artist_artist.link
 join link_type on link_type.id = link.link_type
 where link_type.gid = 'dd9886f2-1dfe-4270-97db-283f6839a666';
 
--- MusicBrainz calls some acts of 1 person a group. The person behind the name shows it.
+-- MusicBrainz calls some solo artists a group. The person behind the name shows it.
 create unlogged table solo_artist as
 select artist.id
 from artist
@@ -60,21 +60,21 @@ where
 -- Every artist that is the same person as a solo artist: the artist, the person and their aliases.
 create unlogged table same_person as
 with artist_or_person as (
-  select id as artist, id as same from solo_artist
+  select id as artist, id as same_artist from solo_artist
   union
   select alias, person from person_alias where alias in (select id from solo_artist)
 )
-select artist, same from artist_or_person
+select artist, same_artist from artist_or_person
 union
-select artist, alias from artist_or_person join person_alias on person = same;
+select artist, alias from artist_or_person join person_alias on person = same_artist;
 
 -- The person behind a stage name is left out, because that is their legal name.
 create unlogged table other_project as
 select artist, project
 from (
-  select artist, same as project from same_person
+  select artist, same_artist as project from same_person
   union
-  select artist, band from same_person join band_member on member = same
+  select artist, band from same_person join band_member on member = same_artist
 ) as project_or_person
 where project <> artist and (project, artist) not in (select person, alias from person_alias);
 

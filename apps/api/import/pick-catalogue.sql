@@ -1,28 +1,28 @@
 -- Picks who and what is in the catalogue: docs/adr/0014-admit-whole-artists-by-tag-share.md
 -- The table `artist_exception` holds the exceptions: exceptions.ts
--- The facts about them: catalogue-facts.sql
+-- The facts about them: the other SQL files, in the order of run.ts
 analyze;
 
 -- Spellings that differ in case, spaces or hyphens are 1 tag, so they have the same key.
 create function tag_key(name text) returns text immutable
 return regexp_replace(lower(name), '[\s-]', '', 'g');
 
--- The tags that the rule reads.
+-- The tags that the rule reads, with the names in GLOSSARY.md.
 create unlogged table rule_tag as
-select tag.id, rule.spelling, rule.kind
+select tag.id, rule.name, rule.kind
 from tag
 join (
   values
     ('synthwave', 'core'),
-    ('darksynth', 'core'),
+    ('dark synth', 'core'),
     ('retrowave', 'core'),
     ('outrun', 'core'),
     ('darkwave', 'rival'),
     ('coldwave', 'rival'),
     ('chillwave', 'rival'),
     ('vaporwave', 'rival'),
-    ('synthpop', 'rival')
-) as rule (spelling, kind) on rule.spelling = tag_key(tag.name);
+    ('synth-pop', 'rival')
+) as rule (name, kind) on tag_key(rule.name) = tag_key(tag.name);
 
 -- A tag counts from 1 vote. Distinct, because an item can carry 2 spellings.
 create unlogged table core_tagged_release_group as
@@ -32,7 +32,7 @@ join rule_tag on rule_tag.id = tag
 where kind = 'core' and count >= 1;
 
 create unlogged table rival_tagged_release_group as
-select distinct release_group as id, spelling
+select distinct release_group as id, name
 from release_group_tag
 join rule_tag on rule_tag.id = tag
 where kind = 'rival' and count >= 1;
@@ -63,7 +63,7 @@ from (
   select artist, count(*) as release_groups
   from artist_release_group
   join rival_tagged_release_group rival on rival.id = release_group
-  group by artist, spelling
+  group by artist, name
 ) as per_tag
 group by artist;
 

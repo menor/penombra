@@ -1,4 +1,4 @@
-// The links of artists and labels in the synthetic dump. No real data: no page has these addresses.
+// The links of artists and labels in the synthetic dump. No real data: the addresses are made up.
 import { linkInfoRow, linkRow, mbid, TIME, type Rows } from './synthetic-rows.ts';
 
 type SyntheticLink = {

@@ -272,7 +272,7 @@ create unlogged table l_label_url (
   entity1_credit text
 );
 
--- What the links between 2 rows of the `l_` tables mean, and when they were true.
+-- What each row of the `l_` tables means, and whether that has ended.
 create unlogged table link (
   id integer,
   link_type integer,

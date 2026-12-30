@@ -20,9 +20,7 @@ where count >= 1;
 create unlogged table tag_name as
 select distinct on (key) key, coalesce(core.name, spelling) as name
 from counted_tag
-left join (
-  values ('synthwave', 'synthwave'), ('darksynth', 'dark synth'), ('retrowave', 'retrowave'), ('outrun', 'outrun')
-) as core (key, name) using (key)
+left join (select distinct name from rule_tag where kind = 'core') as core on tag_key(core.name) = key
 group by key, core.name, spelling
 order by key, count(*) desc, spelling;
 

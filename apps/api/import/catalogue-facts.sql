@@ -1,4 +1,4 @@
--- Collects the facts of the picked catalogue: docs/adr/0015-store-only-the-catalogue-facts-a-page-uses.md
+-- Collects the facts of the picked catalogue: docs/adr/0015-store-only-facts-a-page-uses.md
 -- The tables in the schema `catalogue` become the catalogue files.
 analyze;
 
