@@ -4,12 +4,6 @@ analyze;
 
 create schema catalogue;
 
-create unlogged table catalogue.artist as
-select artist.gid as mbid, artist.name, artist_type.name as type
-from artist
-join admitted_artist using (id)
-left join artist_type on artist_type.id = artist.type;
-
 -- A credited artist outside the catalogue keeps their name, without a link.
 create unlogged table catalogue.release_group_artist as
 select

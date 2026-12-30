@@ -1,5 +1,6 @@
 import { appendFile } from 'node:fs/promises';
 import { beforeAll, expect, onTestFinished, test } from 'vitest';
+import { FACT_ARTISTS } from './synthetic-artist-facts.ts';
 import { createFinishedRun, createWorkspace, DATE, parseRows, TIMEOUT } from './test-workspace.ts';
 
 // Tests who gets into the catalogue: docs/adr/0014-admit-whole-artists-by-tag-share.md
@@ -23,7 +24,10 @@ beforeAll(async () => {
 const titlesBy = (artist: string) => titles.filter((title) => title?.startsWith(`${artist},`));
 
 test('it admits exactly the artists that the rule and the exceptions let in', () => {
-  expect(artists.map(({ name }) => name).toSorted()).toEqual(
+  // Those are there for their facts: artists.test.ts.
+  const factArtists = new Set(FACT_ARTISTS.map(({ name }) => name));
+  const names = artists.map(({ name }) => String(name)).filter((name) => !factArtists.has(name));
+  expect(names.toSorted()).toEqual(
     [
       'Synthetic: exactly 10%',
       'Synthetic: only the artist is tagged',

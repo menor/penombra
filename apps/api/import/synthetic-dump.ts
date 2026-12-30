@@ -9,16 +9,23 @@ import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { areaId, createArtistFactTables } from './synthetic-artist-facts.ts';
 import { ARTISTS, UNMATCHED_EXCEPTION } from './synthetic-artists.ts';
-import { createReleaseTables } from './synthetic-release-tables.ts';
+import { createLinkTables } from './synthetic-links.ts';
+import { createReleaseTables, labelId } from './synthetic-release-tables.ts';
 import { mbid, TIME, type Rows, type Value } from './synthetic-rows.ts';
 
 const run = promisify(execFile);
 
-const PERSON = 1;
+const ARTIST_TYPES = ['Person', 'Group'];
 
 const TAGS = [
-  ...new Set(['synthwave', ...ARTISTS.flatMap(({ tagged = {} }) => Object.keys(tagged))]),
+  ...new Set([
+    'synthwave',
+    ...ARTISTS.flatMap(({ tagged, facts }) =>
+      Object.keys({ ...tagged, ...facts?.tags, ...facts?.releaseGroupTags }),
+    ),
+  ]),
 ];
 const tagId = (tag: string) => TAGS.indexOf(tag) + 1;
 
@@ -52,14 +59,23 @@ function createTables() {
 
   for (const artistCase of ARTISTS) {
     const { name, releaseGroups, tagged = {}, votes = 1 } = artistCase;
-    const { artistVotes, sharedWith, mergedMbid } = artistCase;
+    const { artistVotes, sharedWith, mergedMbid, facts } = artistCase;
     const id = idOf(name);
     const gid = artistMbid(name);
     const noDates = [null, null, null, null, null, null];
+    const type = ARTIST_TYPES.indexOf(facts?.type ?? 'Person') + 1;
+    const area = facts?.area ? areaId(facts.area) : null;
     artist.push(
-      [id, gid, name, name, ...noDates, PERSON, null, null, '', 0, TIME, false, null, null], //
+      [id, gid, name, name, ...noDates, type, area, null, '', 0, TIME, false, null, null], //
     );
     if (artistVotes !== undefined) artistTag.push([id, tagId('synthwave'), artistVotes, TIME]);
+
+    for (const [tag, count] of Object.entries(facts?.tags ?? {})) {
+      artistTag.push([id, tagId(tag), count, TIME]);
+    }
+    for (const [tag, count] of Object.entries(facts?.releaseGroupTags ?? {})) {
+      releaseGroupTag.push([id * 100 + 1, tagId(tag), count, TIME]);
+    }
 
     if (mergedMbid) artistRedirect.push([mergedMbid, id, TIME]);
 
@@ -98,15 +114,28 @@ function createTables() {
     }
   }
 
+  const artistFactTables = createArtistFactTables(idOf);
+  const linkTables = createLinkTables(idOf, labelId);
   return {
     'mbdump.tar.bz2': {
       artist,
       artist_gid_redirect: artistRedirect,
-      artist_type: [[PERSON, 'Person', null, 1, null, mbid('artistType', 1)]],
+      artist_type: ARTIST_TYPES.map((type, index) => [
+        index + 1,
+        type,
+        null,
+        index,
+        null,
+        mbid('artistType', index + 1),
+      ]),
       artist_credit: artistCredit,
       artist_credit_name: artistCreditName,
       release_group: [...releaseGroup, ...releaseTables.releaseGroup],
       ...releaseTables.main,
+      ...artistFactTables,
+      ...linkTables,
+      link: [...artistFactTables.link, ...linkTables.link],
+      url: [...releaseTables.main.url, ...linkTables.url],
     },
     'mbdump-derived.tar.bz2': {
       tag: TAGS.map((tag) => [tagId(tag), tag, 1]),

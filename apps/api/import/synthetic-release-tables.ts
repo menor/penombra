@@ -1,5 +1,6 @@
 // Turns the release cases into raw MusicBrainz tables, with every column in its place.
 import {
+  MERGED_LABELS,
   NO_LABEL,
   NO_LABEL_MBID,
   PRIMARY_TYPES,
@@ -8,7 +9,7 @@ import {
   SECONDARY_TYPES,
   type SyntheticDate,
 } from './synthetic-releases.ts';
-import { mbid, TIME, type Rows } from './synthetic-rows.ts';
+import { linkRow, mbid, TIME, type Rows } from './synthetic-rows.ts';
 
 const IMAGE_TYPES = ['Front', 'Back'];
 const COUNTRY = 1;
@@ -28,6 +29,8 @@ const URLS = [
 /** The ID of a value is its place in its list, from 1. */
 const idIn = (list: readonly string[], value: string) => list.indexOf(value) + 1;
 
+export const labelId = (name: string) => idIn(LABELS, name);
+
 /** Far above the IDs of the release groups in synthetic-dump.ts. */
 const releaseGroupId = (index: number) => 90_000 + index;
 
@@ -38,6 +41,7 @@ const typeRows = (types: readonly string[]): Rows =>
 export function createReleaseTables(artistId: (name: string) => number) {
   const releaseGroup: Rows = [];
   const releaseGroupMeta: Rows = [];
+  const releaseGroupRedirect: Rows = [];
   const secondaryTypeJoin: Rows = [];
   const release: Rows = [];
   const releaseCountry: Rows = [];
@@ -56,6 +60,7 @@ export function createReleaseTables(artistId: (name: string) => number) {
       primaryType,
       secondaryTypes = [],
       firstDate,
+      mergedMbid,
       link,
     } = releaseGroupCase;
     const groupId = releaseGroupId(index);
@@ -77,7 +82,8 @@ export function createReleaseTables(artistId: (name: string) => number) {
     for (const type of secondaryTypes) {
       secondaryTypeJoin.push([groupId, idIn(SECONDARY_TYPES, type), TIME]);
     }
-    if (link) releaseGroupUrl.push([1, 1, groupId, idIn(URLS, link), 0, TIME, 0, '', '']);
+    if (mergedMbid) releaseGroupRedirect.push([mergedMbid, groupId, TIME]);
+    if (link) releaseGroupUrl.push(linkRow(1, 1, groupId, idIn(URLS, link)));
 
     for (const [position, releaseCase] of releaseGroupCase.releases.entries()) {
       const { dates = [], dateWithoutCountry, labels = [], links = [] } = releaseCase;
@@ -91,12 +97,11 @@ export function createReleaseTables(artistId: (name: string) => number) {
       }
       if (dateWithoutCountry) releaseUnknownCountry.push([id, ...dateWithoutCountry]);
       for (const label of labels) {
-        const labelId = label === null ? null : idIn(LABELS, label);
         const rowId = releaseLabel.length + 1;
-        releaseLabel.push([rowId, id, labelId, `SYNTHETIC-${rowId}`, TIME]);
+        releaseLabel.push([rowId, id, label && labelId(label), `SYNTHETIC-${rowId}`, TIME]);
       }
       for (const url of links) {
-        releaseUrl.push([releaseUrl.length + 1, 1, id, idIn(URLS, url), 0, TIME, 0, '', '']);
+        releaseUrl.push(linkRow(releaseUrl.length + 1, 1, id, idIn(URLS, url)));
       }
       for (const image of images) {
         const imageId = coverArt.length + 1;
@@ -112,6 +117,12 @@ export function createReleaseTables(artistId: (name: string) => number) {
     releaseGroup,
     releaseGroupMeta,
     main: {
+      release_group_gid_redirect: releaseGroupRedirect,
+      label_gid_redirect: Object.entries(MERGED_LABELS).map(([name, merged]) => [
+        merged,
+        labelId(name),
+        TIME,
+      ]),
       release_group_primary_type: typeRows(PRIMARY_TYPES),
       release_group_secondary_type: typeRows(SECONDARY_TYPES),
       release_group_secondary_type_join: secondaryTypeJoin,

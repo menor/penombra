@@ -3,7 +3,11 @@
 -- The facts about them: catalogue-facts.sql
 analyze;
 
--- The tags that the rule reads. Spellings that differ in case, spaces or hyphens are 1 tag.
+-- Spellings that differ in case, spaces or hyphens are 1 tag, so they have the same key.
+create function tag_key(name text) returns text immutable
+return regexp_replace(lower(name), '[\s-]', '', 'g');
+
+-- The tags that the rule reads.
 create unlogged table rule_tag as
 select tag.id, rule.spelling, rule.kind
 from tag
@@ -18,7 +22,7 @@ join (
     ('chillwave', 'rival'),
     ('vaporwave', 'rival'),
     ('synthpop', 'rival')
-) as rule (spelling, kind) on rule.spelling = regexp_replace(lower(tag.name), '[\s-]', '', 'g');
+) as rule (spelling, kind) on rule.spelling = tag_key(tag.name);
 
 -- A tag counts from 1 vote. Distinct, because an item can carry 2 spellings.
 create unlogged table core_tagged_release_group as

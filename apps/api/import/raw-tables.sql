@@ -25,8 +25,20 @@ create unlogged table artist (
   end_area integer
 );
 
--- The old ID of each merged artist.
+-- The old ID of each merged artist, release group and label.
 create unlogged table artist_gid_redirect (
+  gid uuid,
+  new_id integer,
+  created timestamptz
+);
+
+create unlogged table release_group_gid_redirect (
+  gid uuid,
+  new_id integer,
+  created timestamptz
+);
+
+create unlogged table label_gid_redirect (
   gid uuid,
   new_id integer,
   created timestamptz
@@ -202,6 +214,96 @@ create unlogged table url (
   url text,
   edits_pending integer,
   last_updated timestamptz
+);
+
+-- The 2-letter code of each country.
+create unlogged table iso_3166_1 (
+  area integer,
+  code text
+);
+
+create unlogged table l_area_area (
+  id integer,
+  link integer,
+  entity0 integer,
+  entity1 integer,
+  edits_pending integer,
+  last_updated timestamptz,
+  link_order integer,
+  entity0_credit text,
+  entity1_credit text
+);
+
+create unlogged table l_artist_artist (
+  id integer,
+  link integer,
+  entity0 integer,
+  entity1 integer,
+  edits_pending integer,
+  last_updated timestamptz,
+  link_order integer,
+  entity0_credit text,
+  entity1_credit text
+);
+
+-- Connects an artist (entity0) to a URL (entity1).
+create unlogged table l_artist_url (
+  id integer,
+  link integer,
+  entity0 integer,
+  entity1 integer,
+  edits_pending integer,
+  last_updated timestamptz,
+  link_order integer,
+  entity0_credit text,
+  entity1_credit text
+);
+
+-- Connects a label (entity0) to a URL (entity1).
+create unlogged table l_label_url (
+  id integer,
+  link integer,
+  entity0 integer,
+  entity1 integer,
+  edits_pending integer,
+  last_updated timestamptz,
+  link_order integer,
+  entity0_credit text,
+  entity1_credit text
+);
+
+-- What the links between 2 rows of the `l_` tables mean, and when they were true.
+create unlogged table link (
+  id integer,
+  link_type integer,
+  begin_date_year smallint,
+  begin_date_month smallint,
+  begin_date_day smallint,
+  end_date_year smallint,
+  end_date_month smallint,
+  end_date_day smallint,
+  attribute_count integer,
+  created timestamptz,
+  ended boolean
+);
+
+create unlogged table link_type (
+  id integer,
+  parent integer,
+  child_order integer,
+  gid uuid,
+  entity_type0 text,
+  entity_type1 text,
+  name text,
+  description text,
+  link_phrase text,
+  reverse_link_phrase text,
+  long_link_phrase text,
+  last_updated timestamptz,
+  is_deprecated boolean,
+  has_dates boolean,
+  entity0_cardinality smallint,
+  entity1_cardinality smallint
 );
 
 -- Source: admin/sql/caa/CreateTables.sql in metabrainz/musicbrainz-server.

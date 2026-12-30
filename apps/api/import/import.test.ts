@@ -41,6 +41,7 @@ test('the files hold the facts of each row, in the order of their MusicBrainz ID
     mbid: '10000000-0000-4000-8000-000000999993',
     name: 'Synthetic: shares a release group',
     type: 'Person',
+    country: null,
   });
   expect(releaseGroups).toContainEqual({
     mbid: '20000000-0000-4000-8000-000000999398',
@@ -52,6 +53,29 @@ test('the files hold the facts of each row, in the order of their MusicBrainz ID
     types: '{}',
     cover_release: null,
   });
+});
+
+test('a merged ID leads to its survivor, only when the survivor is in the catalogue', () => {
+  const find = (table: string, column: string, value: string) =>
+    parseRows(files[`${table}.tsv.gz`]).find((row) => row[column] === value)?.mbid;
+
+  expect(parseRows(files['redirect.tsv.gz'])).toEqual([
+    {
+      kind: 'artist',
+      old_mbid: '50000000-0000-4000-8000-000000000001',
+      new_mbid: find('artist', 'name', 'Synthetic: merged exception in'),
+    },
+    {
+      kind: 'label',
+      old_mbid: '50000000-0000-4000-8000-000000000007',
+      new_mbid: find('label', 'name', 'Synthetic: label A'),
+    },
+    {
+      kind: 'release_group',
+      old_mbid: '50000000-0000-4000-8000-000000000005',
+      new_mbid: find('release_group', 'title', 'Synthetic: album'),
+    },
+  ]);
 });
 
 test('the summary holds the dump date, and the row count and checksum of each file', () => {
@@ -67,11 +91,18 @@ test('the summary holds the dump date, and the row count and checksum of each fi
     dumpDate: DATE,
     tables: {
       artist: factsOf('artist'),
+      artist_connection: factsOf('artist_connection'),
+      artist_link: factsOf('artist_link'),
+      tag: factsOf('tag'),
+      artist_tag: factsOf('artist_tag'),
       release_group: factsOf('release_group'),
       release_group_artist: factsOf('release_group_artist'),
+      release_group_tag: factsOf('release_group_tag'),
       release: factsOf('release'),
       label: factsOf('label'),
+      label_link: factsOf('label_link'),
       release_label: factsOf('release_label'),
+      redirect: factsOf('redirect'),
     },
   });
 });

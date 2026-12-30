@@ -11,11 +11,18 @@ export const DumpDate = z.string().regex(/^\d{8}-\d{6}$/);
  */
 export const CATALOGUE_TABLES = [
   'artist',
+  'artist_connection',
+  'artist_link',
+  'tag',
+  'artist_tag',
   'release_group',
   'release_group_artist',
+  'release_group_tag',
   'release',
   'label',
+  'label_link',
   'release_label',
+  'redirect',
 ] as const;
 export type CatalogueTable = (typeof CATALOGUE_TABLES)[number];
 
