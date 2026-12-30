@@ -1,6 +1,6 @@
--- Picks the catalogue from the raw tables: docs/adr/0014-admit-whole-artists-by-tag-share.md
+-- Picks who and what is in the catalogue: docs/adr/0014-admit-whole-artists-by-tag-share.md
 -- The table `artist_exception` holds the exceptions: exceptions.ts
--- The tables in the schema `catalogue` become the catalogue files.
+-- The facts about them: catalogue-facts.sql
 analyze;
 
 -- The tags that the rule reads. Spellings that differ in case, spaces or hyphens are 1 tag.
@@ -94,30 +94,3 @@ join artist_credit_name credited using (artist_credit)
 where
   credited.artist in (select id from various_artists)
   and release_group.id in (select id from core_tagged_release_group);
-
-create schema catalogue;
-
-create unlogged table catalogue.artist as
-select artist.gid as mbid, artist.name, artist_type.name as type
-from artist
-join admitted_artist using (id)
-left join artist_type on artist_type.id = artist.type;
-
-create unlogged table catalogue.release_group as
-select release_group.gid as mbid, release_group.name as title, artist_credit.name as artist_credit
-from release_group
-join admitted_release_group using (id)
-join artist_credit on artist_credit.id = release_group.artist_credit;
-
--- A credited artist outside the catalogue keeps their name, without a link.
-create unlogged table catalogue.release_group_artist as
-select
-  release_group.gid as release_group,
-  credited.position,
-  case when admitted_artist.id is not null then artist.gid end as artist,
-  credited.name
-from release_group
-join admitted_release_group using (id)
-join artist_credit_name credited using (artist_credit)
-join artist on artist.id = credited.artist
-left join admitted_artist on admitted_artist.id = credited.artist;

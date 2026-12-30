@@ -1,8 +1,10 @@
-// The cases of the synthetic dump. No real data: each artist is named after its case.
+// The admission cases of the synthetic dump. No real data: each artist is named after its case.
+
+import { RELEASE_ARTIST } from './synthetic-releases.ts';
 
 export type SyntheticArtist = {
   name: string;
-  /** How many release groups the artist has. */
+  /** How many release groups the artist has, without the ones in synthetic-releases.ts. */
   releaseGroups: number;
   /** Which of them carry a tag, by number from 1. */
   tagged?: Record<string, number[]>;
@@ -128,6 +130,8 @@ export const ARTISTS: SyntheticArtist[] = [
     votes: 0,
     artistVotes: 1,
   },
+  // Their release groups are in synthetic-releases.ts.
+  { name: RELEASE_ARTIST, releaseGroups: 0, artistVotes: 1 },
 ];
 
 /** An exception for an artist that is not in the dump. */

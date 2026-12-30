@@ -28,6 +28,7 @@ test('it admits exactly the artists that the rule and the exceptions let in', ()
       'Synthetic: exactly 10%',
       'Synthetic: only the artist is tagged',
       'Synthetic: shares a release group',
+      'Synthetic: has the release cases',
       'Synthetic: as many rival as core',
       'Synthetic: 2 rivals outnumber core only together',
       'Synthetic: merged core spellings',
