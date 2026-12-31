@@ -161,11 +161,13 @@ function formatValue(value: Value) {
 export async function writeSyntheticDump(
   root: string,
   date: string,
-  change: (tables: ReturnType<typeof createTables>) => void = () => {},
-  schemaNumber = 31,
+  {
+    change,
+    schemaNumber = 31,
+  }: { change?: (tables: ReturnType<typeof createTables>) => void; schemaNumber?: number } = {},
 ) {
   const tables = createTables();
-  change(tables);
+  change?.(tables);
   const folder = path.join(root, date);
   await mkdir(folder, { recursive: true });
   let checksums = '';

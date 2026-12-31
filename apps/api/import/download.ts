@@ -26,7 +26,7 @@ export async function downloadFile(url: string, target: string, retryMs: number)
         });
       }
       const wait = retryMs * 2 ** (attempt - 1);
-      console.log(`${url}: ${describe(error)}. Next try in ${wait / 1000} s`);
+      console.log(`${url}: ${causeMessage(error)}. Next try in ${wait / 1000} s`);
       await sleep(wait);
     }
   }
@@ -42,7 +42,11 @@ async function downloadRest(url: string, partial: string) {
   const response = await fetch(url, { headers });
   // Nothing is left to send: an earlier run stopped after the last byte.
   if (response.status === 416) return;
-  if (response.status === 503) throw new BusyServer('HTTP 503');
+  if (response.status === 503) {
+    // Frees the connection, so the retries never add up to more than 1.
+    await response.body?.cancel();
+    throw new BusyServer('HTTP 503');
+  }
   if (!response.ok || !response.body) throw new Error(`${url}: HTTP ${response.status}`);
   // Without a 206, the server sends the whole file.
   if (response.status !== 206) await file.truncate();
@@ -52,7 +56,7 @@ async function downloadRest(url: string, partial: string) {
 /** `fetch` throws a TypeError when the connection fails, before or during the body. */
 const isTemporary = (error: unknown) => error instanceof TypeError || error instanceof BusyServer;
 
-function describe(error: unknown) {
+function causeMessage(error: unknown) {
   if (!(error instanceof Error)) return String(error);
   return error.cause instanceof Error ? error.cause.message : error.message;
 }

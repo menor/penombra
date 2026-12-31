@@ -6,6 +6,7 @@ import path from 'node:path';
 import { buffer } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 import { downloadFile } from './download.ts';
 import type { Settings } from './settings.ts';
 
@@ -50,6 +51,11 @@ export const RAW_TABLES = Object.values(ARCHIVES).flat();
 const CHECKSUM_FILE = 'SHA256SUMS';
 /** The version of the MusicBrainz tables that raw-tables.sql describes. */
 const SCHEMA_NUMBER = 31;
+/** The content of an archive's SCHEMA_SEQUENCE file. */
+const SchemaSequence = z
+  .string()
+  .regex(/^\d+\n?$/)
+  .transform(Number);
 /** Enough for the first bzip2 block, which holds at most 900 kB. */
 const HEAD_BYTES = 2_000_000;
 
@@ -85,8 +91,15 @@ export async function verifyDump({ dumpFolder }: Settings) {
 async function readSchemaNumber(file: string) {
   const head = await buffer(createReadStream(file, { end: HEAD_BYTES - 1 }));
   // `tar` exits with an error, because the archive stops halfway. What it found still counts.
-  const { stdout } = spawnSync('tar', ['-xjOf', '-', 'SCHEMA_SEQUENCE'], { input: head });
-  return Number(stdout.toString() || Number.NaN);
+  const { stdout, error } = spawnSync('tar', ['-xjOf', '-', 'SCHEMA_SEQUENCE'], {
+    input: head,
+    encoding: 'utf8',
+  });
+  const schemaNumber = SchemaSequence.safeParse(stdout);
+  if (!schemaNumber.success) {
+    throw new Error(`${file}: no schema number found at its start.`, { cause: error });
+  }
+  return schemaNumber.data;
 }
 
 /** Unpacks the needed tables, 1 file each. The caller disposes of them. */
