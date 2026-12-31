@@ -68,7 +68,7 @@ async function checkTable(
 }
 
 /** A draft counts too: it may be the rest of a failed upload. */
-function refuseOverwrite(tag: string) {
+function refuseOverwrite(tag: string, folder: string) {
   const list = gh('release', 'list', '--limit', '1000', '--json', 'tagName,isDraft');
   const releases = z.array(z.object({ tagName: z.string(), isDraft: z.boolean() }));
   const existing = releases.parse(JSON.parse(list)).find(({ tagName }) => tagName === tag);
@@ -78,7 +78,9 @@ function refuseOverwrite(tag: string) {
     );
   }
   if (existing) {
-    throw new Error(`${tag} is already published. A published catalogue is never overwritten.`);
+    throw new Error(
+      `${tag} is already published. A published catalogue is never overwritten.\nIf the repo lacks its summary, copy it: cp ${path.join(folder, SUMMARY_FILE)} ${REPO_SUMMARY_FILE}`,
+    );
   }
 }
 
@@ -106,10 +108,9 @@ function compareCounts(before: CatalogueSummary | undefined, after: CatalogueSum
 }
 
 const { draft } = parseArgs({ options: { draft: { type: 'boolean', default: false } } }).values;
-const { IMPORT_OUTPUT_FOLDER } = z
-  .object({ IMPORT_OUTPUT_FOLDER: z.string().min(1) })
-  .parse(process.env);
-const folder = path.resolve(IMPORT_OUTPUT_FOLDER);
+const settings = z.object({ IMPORT_OUTPUT_FOLDER: z.string().min(1) }).safeParse(process.env);
+if (!settings.success) throw new Error(z.prettifyError(settings.error));
+const folder = path.resolve(settings.data.IMPORT_OUTPUT_FOLDER);
 
 // Everything that can fail without the network comes first.
 const content = await readFile(path.join(folder, SUMMARY_FILE));
@@ -125,14 +126,14 @@ console.log(`The files in ${folder} match their summary.`);
 // The catalogue's identity is the SHA-256 of its summary, byte for byte.
 const identity = createHash('sha256').update(content).digest('hex');
 const tag = `catalogue-${summary.dumpDate}-${identity.slice(0, 12)}`;
-refuseOverwrite(tag);
+refuseOverwrite(tag, folder);
 
-// A draft is not public. So a failed upload never shows a release with missing files.
+// A draft is not public. So a failed upload never shows a GitHub Release with missing files.
 const files = [SUMMARY_FILE, ...CATALOGUE_TABLES.map(tableFile)].map((file) =>
   path.join(folder, file),
 );
-const notes = ['--title', tag, '--notes-file', LICENCE_FILE];
-const draftUrl = gh('release', 'create', tag, '--draft', ...notes, ...files, LICENCE_FILE);
+const titleAndNotes = ['--title', tag, '--notes-file', LICENCE_FILE];
+const draftUrl = gh('release', 'create', tag, '--draft', ...titleAndNotes, ...files, LICENCE_FILE);
 
 if (draft) {
   console.log(`Draft: ${draftUrl}\nNothing is public, and the summary in the repo is unchanged.`);
