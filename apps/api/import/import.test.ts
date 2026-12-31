@@ -166,11 +166,20 @@ test.concurrent.for([
     },
   },
   {
+    failure: 'an unexpected schema number',
+    error: /schema number 32.+expects 31/,
+    async breakDump(published: string) {
+      await writeSyntheticDump(published, BROKEN_DATE, { schemaNumber: 32 });
+    },
+  },
+  {
     failure: 'a table that does not load',
     error: /missing data for column "last_updated"/,
     async breakDump(published: string) {
-      await writeSyntheticDump(published, BROKEN_DATE, (tables) => {
-        for (const row of tables['mbdump.tar.bz2'].release_group) row.pop();
+      await writeSyntheticDump(published, BROKEN_DATE, {
+        change(tables) {
+          for (const row of tables['mbdump.tar.bz2'].release_group) row.pop();
+        },
       });
     },
   },

@@ -6,6 +6,7 @@ const Input = z.object({
   dumpDate: DumpDate,
   DUMP_FOLDER: z.string().min(1),
   DUMP_BASE_URL: z.url({ protocol: /^https?$/ }).endsWith('/'),
+  DOWNLOAD_RETRY_MS: z.coerce.number().int().positive(),
   IMPORT_OUTPUT_FOLDER: z.string().min(1),
   EXCEPTIONS_FILE: z.string().min(1),
 });
@@ -14,6 +15,8 @@ export type Settings = {
   dumpDate: string;
   /** Where MusicBrainz publishes this dump. */
   dumpUrl: string;
+  /** The wait before the first retry of a download. It doubles each time. */
+  downloadRetryMs: number;
   /** The folder with the archives of this dump. */
   dumpFolder: string;
   /** Holds the unpacked tables during a run. The same for every dump, so a run finds old leftovers. */
@@ -39,6 +42,7 @@ export function parseSettings(
   return {
     dumpDate: input.dumpDate,
     dumpUrl: `${input.DUMP_BASE_URL}${input.dumpDate}/`,
+    downloadRetryMs: input.DOWNLOAD_RETRY_MS,
     dumpFolder: path.resolve(input.DUMP_FOLDER, input.dumpDate),
     unpackFolder: path.resolve(input.DUMP_FOLDER, 'import-unpacked'),
     outputFolder: path.resolve(input.IMPORT_OUTPUT_FOLDER),
