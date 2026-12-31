@@ -11,7 +11,7 @@ Decided in [#132](https://github.com/menor/penombra/issues/132).
 
 ## From import to visitors
 
-1. **Publish.** The import script (ADR 0016) uploads the catalogue files to a GitHub Release, with a licence notice. Git holds only the summary: dump date, row counts and a checksum per file.
+1. **Publish.** The owner looks at the counts of the import (ADR 0016), then runs `pnpm catalogue:publish`. It uploads the catalogue files to a GitHub Release, with a licence notice. Git holds only the summary: dump date, row counts and a checksum per file.
 2. **Approve.** Each new catalogue is a pull request that changes the summary. It shows each count before and after, with the change in percent. The owner merges it.
 3. **Check.** CI loads the real files into an empty database. It fails on a wrong checksum, a load error, a row that points at something missing, or counts that differ from the summary.
 4. **Build.** The image build downloads the files and verifies them. The image carries the licence notice too.
