@@ -34,6 +34,7 @@ export async function createWorkspace(onFinished: (cleanUp: () => Promise<void>)
       DUMP_BASE_URL: server.url,
       IMPORT_OUTPUT_FOLDER: output,
       EXCEPTIONS_FILE: exceptions,
+      DOWNLOAD_RETRY_MS: '1',
     };
     const options = { cwd: path.join(import.meta.dirname, '..'), env };
     try {
@@ -48,7 +49,8 @@ export async function createWorkspace(onFinished: (cleanUp: () => Promise<void>)
       return { exitCode: code, log: stdout + stderr };
     }
   };
-  return { published, dumps, output, exceptions, requests: server.requests, runImport };
+  const { requests, failures } = server;
+  return { published, dumps, output, exceptions, requests, failures, runImport };
 }
 
 /** For `beforeAll`: 1 finished run that several tests read. */

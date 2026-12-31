@@ -17,6 +17,9 @@ import { mbid, TIME, type Rows, type Value } from './synthetic-rows.ts';
 
 const run = promisify(execFile);
 
+/** How many bytes a dropped connection delivers. */
+export const DROPPED_AFTER = 1000;
+
 const ARTIST_TYPES = ['Person', 'Group'];
 
 const TAGS = [
@@ -159,6 +162,7 @@ export async function writeSyntheticDump(
   root: string,
   date: string,
   change: (tables: ReturnType<typeof createTables>) => void = () => {},
+  schemaNumber = 31,
 ) {
   const tables = createTables();
   change(tables);
@@ -171,7 +175,10 @@ export async function writeSyntheticDump(
     for (const [table, rows] of Object.entries<Rows>(contents)) {
       await writeFile(path.join(content, 'mbdump', table), rows.map(toLine).join(''));
     }
-    await run('tar', ['-cjf', path.join(folder, archive), '-C', content, 'mbdump']);
+    await writeFile(path.join(content, 'SCHEMA_SEQUENCE'), `${schemaNumber}\n`);
+    // As in a real archive, the schema number comes before the tables.
+    const members = ['SCHEMA_SEQUENCE', 'mbdump'];
+    await run('tar', ['-cjf', path.join(folder, archive), '-C', content, ...members]);
     await rm(content, { recursive: true });
     const sha256 = createHash('sha256').update(await readFile(path.join(folder, archive)));
     checksums += `${sha256.digest('hex')} *${archive}\n`;
@@ -179,19 +186,42 @@ export async function writeSyntheticDump(
   await writeFile(path.join(folder, 'SHA256SUMS'), checksums);
 }
 
-/** Serves a folder over local HTTP and keeps the path of each request. */
+/** Serves a folder over local HTTP and keeps each request. */
 export async function serveFolder(root: string) {
-  const requests: string[] = [];
+  const requests: { url: string; range?: string; userAgent?: string }[] = [];
+  /** What the next requests get instead of a whole answer, by file name. */
+  const failures: Record<string, ('503' | 'drop')[]> = {};
   const server = createServer(async (request, response) => {
-    const url = request.url ?? '/';
-    requests.push(url);
+    const { url = '/', headers } = request;
+    requests.push({ url, range: headers.range, userAgent: headers['user-agent'] });
+    const failure = failures[path.basename(url)]?.shift();
+    if (failure === '503') {
+      response.writeHead(503).end();
+      return;
+    }
+    let content: Buffer;
     try {
-      response.end(await readFile(path.join(root, url)));
+      content = await readFile(path.join(root, url));
     } catch {
       response.writeHead(404).end();
+      return;
     }
+    const start = Number(/^bytes=(\d+)-$/.exec(headers.range ?? '')?.[1] ?? 0);
+    if (start > 0 && start >= content.length) {
+      response.writeHead(416).end();
+      return;
+    }
+    const rest = content.subarray(start);
+    response.writeHead(start > 0 ? 206 : 200, { 'Content-Length': rest.length });
+    if (failure === 'drop') {
+      response.write(rest.subarray(0, DROPPED_AFTER));
+      // Gives the client time to read them: it throws away what it hasn't read.
+      setTimeout(() => response.destroy(), 500);
+      return;
+    }
+    response.end(rest);
   });
   await once(server.listen(0, '127.0.0.1'), 'listening');
   const { port } = server.address() as AddressInfo;
-  return { url: `http://127.0.0.1:${port}/`, requests, close: () => server.close() };
+  return { url: `http://127.0.0.1:${port}/`, requests, failures, close: () => server.close() };
 }

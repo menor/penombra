@@ -1,10 +1,12 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { buffer } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
+import { downloadFile } from './download.ts';
 import type { Settings } from './settings.ts';
 
 /** The archives of a dump, with the tables that the import needs from each. */
@@ -46,22 +48,20 @@ const ARCHIVES: Record<string, string[]> = {
 };
 export const RAW_TABLES = Object.values(ARCHIVES).flat();
 const CHECKSUM_FILE = 'SHA256SUMS';
+/** The version of the MusicBrainz tables that raw-tables.sql describes. */
+const SCHEMA_NUMBER = 31;
+/** Enough for the first bzip2 block, which holds at most 900 kB. */
+const HEAD_BYTES = 2_000_000;
 
-/** Downloads each file that is not in the dump folder yet. */
-export async function downloadDump({ dumpUrl, dumpFolder }: Settings) {
+/** Downloads each file that is not in the dump folder yet, 1 at a time. */
+export async function downloadDump({ dumpUrl, dumpFolder, downloadRetryMs }: Settings) {
   await mkdir(dumpFolder, { recursive: true });
   for (const file of [CHECKSUM_FILE, ...Object.keys(ARCHIVES)]) {
-    const target = path.join(dumpFolder, file);
-    if (existsSync(target)) continue;
-    const response = await fetch(dumpUrl + file, { headers: { 'User-Agent': 'penombra-import' } });
-    if (!response.ok || !response.body) throw new Error(`${response.url}: HTTP ${response.status}`);
-    // The final name appears only once the file is complete.
-    await pipeline(response.body, createWriteStream(`${target}.part`));
-    await rename(`${target}.part`, target);
+    await downloadFile(dumpUrl + file, path.join(dumpFolder, file), downloadRetryMs);
   }
 }
 
-/** Compares each whole archive with its published SHA-256. */
+/** Compares each whole archive with its published SHA-256, and its schema number with ours. */
 export async function verifyDump({ dumpFolder }: Settings) {
   const published = await readFile(path.join(dumpFolder, CHECKSUM_FILE), 'utf8');
   const verify = async (archive: string) => {
@@ -71,8 +71,22 @@ export async function verifyDump({ dumpFolder }: Settings) {
     if (!published.split('\n').includes(`${hash.digest('hex')} *${archive}`)) {
       throw new Error(`${file} does not match its published SHA-256. Delete it and run again.`);
     }
+    const schemaNumber = await readSchemaNumber(file);
+    if (schemaNumber !== SCHEMA_NUMBER) {
+      throw new Error(
+        `${file} has schema number ${schemaNumber}, but the import expects ${SCHEMA_NUMBER}. Check raw-tables.sql against the new schema.`,
+      );
+    }
   };
   await Promise.all(Object.keys(ARCHIVES).map(verify));
+}
+
+/** Reads only the start of the archive: all of `mbdump` takes over 30 minutes to unpack. */
+async function readSchemaNumber(file: string) {
+  const head = await buffer(createReadStream(file, { end: HEAD_BYTES - 1 }));
+  // `tar` exits with an error, because the archive stops halfway. What it found still counts.
+  const { stdout } = spawnSync('tar', ['-xjOf', '-', 'SCHEMA_SEQUENCE'], { input: head });
+  return Number(stdout.toString() || Number.NaN);
 }
 
 /** Unpacks the needed tables, 1 file each. The caller disposes of them. */

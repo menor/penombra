@@ -166,6 +166,13 @@ test.concurrent.for([
     },
   },
   {
+    failure: 'an unexpected schema number',
+    error: /schema number 32.+expects 31/,
+    async breakDump(published: string) {
+      await writeSyntheticDump(published, BROKEN_DATE, () => {}, 32);
+    },
+  },
+  {
     failure: 'a table that does not load',
     error: /missing data for column "last_updated"/,
     async breakDump(published: string) {
