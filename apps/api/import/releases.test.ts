@@ -1,7 +1,7 @@
 import { beforeAll, expect, test } from 'vitest';
 import { createFinishedRun, parseRows, TIMEOUT } from './test-workspace.ts';
 
-// Tests the facts about release groups and their releases: docs/adr/0015-store-only-the-catalogue-facts-a-page-uses.md
+// Tests the facts about release groups and their releases: docs/adr/0015-store-only-facts-a-page-uses.md
 // The release groups and their cases are in synthetic-releases.ts.
 
 let releaseGroups: ReturnType<typeof parseRows>;

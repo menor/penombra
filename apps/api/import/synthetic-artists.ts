@@ -1,5 +1,7 @@
-// The admission cases of the synthetic dump. No real data: each artist is named after its case.
+// The artists of the synthetic dump: the admission cases, then the ones in synthetic-artist-facts.ts.
+// No real data: each artist is named after its case.
 
+import { FACT_ARTISTS, type ArtistFacts } from './synthetic-artist-facts.ts';
 import { RELEASE_ARTIST } from './synthetic-releases.ts';
 
 export type SyntheticArtist = {
@@ -16,15 +18,22 @@ export type SyntheticArtist = {
   sharedWith?: string;
   /** Their line in the exceptions file. */
   exception?: 'in' | 'out';
-  /** The ID of an artist that was merged into this one. The exceptions file still has it. */
+  /** The ID of an artist that was merged into this one. Their line in the exceptions file uses it. */
   mergedMbid?: string;
   /** Their MusicBrainz ID, when the import has to know it. */
   mbid?: string;
+  /** What synthetic-artist-facts.ts says about them. */
+  facts?: ArtistFacts;
 };
 
 export const ARTISTS: SyntheticArtist[] = [
   { name: 'Synthetic: exactly 10%', releaseGroups: 10, tagged: { synthwave: [1] } },
-  { name: 'Synthetic: just below 10%', releaseGroups: 11, tagged: { synthwave: [1] } },
+  {
+    name: 'Synthetic: just below 10%',
+    releaseGroups: 11,
+    tagged: { synthwave: [1] },
+    mergedMbid: '50000000-0000-4000-8000-000000000004',
+  },
   { name: 'Synthetic: only the artist is tagged', releaseGroups: 1, artistVotes: 1 },
   { name: 'Synthetic: no release groups', releaseGroups: 0, artistVotes: 1 },
   {
@@ -132,6 +141,7 @@ export const ARTISTS: SyntheticArtist[] = [
   },
   // Their release groups are in synthetic-releases.ts.
   { name: RELEASE_ARTIST, releaseGroups: 0, artistVotes: 1 },
+  ...FACT_ARTISTS,
 ];
 
 /** An exception for an artist that is not in the dump. */

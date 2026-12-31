@@ -18,11 +18,18 @@ import type { Settings } from './settings.ts';
 /** The unique key of each table. It gives every row a fixed place in its file. */
 const ROW_ORDER: Record<CatalogueTable, string> = {
   artist: 'mbid',
+  artist_connection: 'artist, position',
+  artist_link: 'artist, url',
+  tag: 'name',
+  artist_tag: 'artist, tag',
   release_group: 'mbid',
   release_group_artist: 'release_group, position',
+  release_group_tag: 'release_group, tag',
   release: 'mbid',
   label: 'mbid',
+  label_link: 'label, url',
   release_label: 'release, label',
+  redirect: 'kind, old_mbid',
 };
 
 /** Replacing deletes the folder, so a wrong setting must not cost the owner other files. */

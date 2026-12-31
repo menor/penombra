@@ -43,6 +43,10 @@ await step('Pick the catalogue', async () => {
   await loadExceptions(client, exceptions);
   await client.query(await readSql('pick-catalogue.sql'));
   await client.query(await readSql('catalogue-facts.sql'));
+  await client.query(await readSql('artist-facts.sql'));
+  await client.query(await readSql('tag-facts.sql'));
+  await client.query(await readSql('link-facts.sql'));
+  await client.query(await readSql('redirects.sql'));
 });
 const summary = await step('Write the files', () => writeCatalogueFiles(client, settings));
 

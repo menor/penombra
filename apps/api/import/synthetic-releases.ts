@@ -28,6 +28,8 @@ export type SyntheticReleaseGroup = {
   primaryType?: (typeof PRIMARY_TYPES)[number];
   secondaryTypes?: (typeof SECONDARY_TYPES)[number][];
   firstDate?: SyntheticDate;
+  /** The ID of a release group that was merged into this one. */
+  mergedMbid?: string;
   /** A link on the release group itself. */
   link?: string;
   releases: SyntheticRelease[];
@@ -150,7 +152,12 @@ export const RELEASE_GROUPS: SyntheticReleaseGroup[] = [
   },
   { title: 'Synthetic: no cover', releases: [{ images: ['Back'] }, {}] },
 
-  { title: 'Synthetic: album', primaryType: 'Album', releases: [{}] },
+  {
+    title: 'Synthetic: album',
+    primaryType: 'Album',
+    mergedMbid: '50000000-0000-4000-8000-000000000005',
+    releases: [{}],
+  },
   {
     title: 'Synthetic: live remix EP',
     primaryType: 'EP',
@@ -162,6 +169,13 @@ export const RELEASE_GROUPS: SyntheticReleaseGroup[] = [
   {
     title: 'Synthetic: outside the catalogue',
     artist: 'Synthetic: just below 10%',
+    mergedMbid: '50000000-0000-4000-8000-000000000006',
     releases: [{ labels: ['Synthetic: label outside the catalogue'] }],
   },
 ];
+
+/** The ID of a label that was merged into each of these. */
+export const MERGED_LABELS = {
+  'Synthetic: label A': '50000000-0000-4000-8000-000000000007',
+  'Synthetic: label outside the catalogue': '50000000-0000-4000-8000-000000000008',
+};
