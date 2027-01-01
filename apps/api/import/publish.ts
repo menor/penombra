@@ -1,28 +1,23 @@
 // Hand-run only: `pnpm catalogue:publish`. Uploads the catalogue files, then puts their summary in the repo.
 // How and why: docs/adr/0017-ship-the-catalogue-in-the-image.md
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createGunzip } from 'node:zlib';
 import { z } from 'zod';
+import { checkTables, readSummary } from '../src/catalogue-folder.ts';
 import {
   CATALOGUE_TABLES,
-  CatalogueSummary,
   SUMMARY_FILE,
   tableFile,
-  type CatalogueTable,
+  type CatalogueSummary,
 } from '../src/catalogue-summary.ts';
 
 const LICENCE_FILE = fileURLToPath(new URL('LICENCE.md', import.meta.url));
 /** The summary of the catalogue that this version of the repo ships. */
 const REPO_SUMMARY_FILE = fileURLToPath(new URL('../catalogue-summary.json', import.meta.url));
-
-const parseSummary = (content: Buffer) => CatalogueSummary.parse(JSON.parse(content.toString()));
 
 /** Returns the output. The reason of a failure goes straight to the terminal. */
 function gh(...args: string[]) {
@@ -33,38 +28,6 @@ function gh(...args: string[]) {
   if (error) throw error;
   if (status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')} failed`);
   return stdout.trim();
-}
-
-/** Throws if the content of a file differs from its row count or checksum in the summary. */
-async function checkTable(
-  folder: string,
-  table: CatalogueTable,
-  expected: CatalogueSummary['tables'][CatalogueTable],
-) {
-  const file = path.join(folder, tableFile(table));
-  const hash = createHash('sha256');
-  // The header is a line too.
-  let rows = -1;
-  try {
-    await pipeline(
-      createReadStream(file),
-      createGunzip(),
-      async (chunks: AsyncIterable<Buffer>) => {
-        for await (const chunk of chunks) {
-          hash.update(chunk);
-          for (const byte of chunk) if (byte === 0x0a) rows += 1;
-        }
-      },
-    );
-  } catch (cause) {
-    throw new Error(`Can't read ${file}`, { cause });
-  }
-  if (hash.digest('hex') !== expected.sha256) {
-    throw new Error(`${file} does not match its SHA-256 in ${SUMMARY_FILE}`);
-  }
-  if (rows !== expected.rows) {
-    throw new Error(`${file} has ${rows} rows, but ${SUMMARY_FILE} says ${expected.rows}`);
-  }
 }
 
 /** A draft counts too: it may be the rest of a failed upload. */
@@ -113,18 +76,13 @@ if (!settings.success) throw new Error(z.prettifyError(settings.error));
 const folder = path.resolve(settings.data.IMPORT_OUTPUT_FOLDER);
 
 // Everything that can fail without the network comes first.
-const content = await readFile(path.join(folder, SUMMARY_FILE));
-const summary = parseSummary(content);
+const { content, summary, identity } = await readSummary(path.join(folder, SUMMARY_FILE));
 const previous = existsSync(REPO_SUMMARY_FILE)
-  ? parseSummary(await readFile(REPO_SUMMARY_FILE))
+  ? (await readSummary(REPO_SUMMARY_FILE)).summary
   : undefined;
-await Promise.all(
-  CATALOGUE_TABLES.map((table) => checkTable(folder, table, summary.tables[table])),
-);
+await checkTables(folder, summary);
 console.log(`The files in ${folder} match their summary.`);
 
-// The catalogue's identity is the SHA-256 of its summary, byte for byte.
-const identity = createHash('sha256').update(content).digest('hex');
 const tag = `catalogue-${summary.dumpDate}-${identity.slice(0, 12)}`;
 refuseOverwrite(tag, folder);
 

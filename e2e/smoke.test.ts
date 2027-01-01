@@ -8,7 +8,7 @@ test('the site runs the expected release', async ({ request }) => {
   expect(await response.json()).toMatchObject({ release: process.env.RELEASE });
 });
 
-// Both titles come from apps/api/fixtures/release-groups.json.
+// Both titles come from apps/api/fixtures/catalogue/, and are in the real catalogue too.
 
 test('the home page shows a release group title', async ({ page }) => {
   await page.goto('/');

@@ -55,7 +55,7 @@ jobs:
       # The local commands, so CI proves they work on a fresh clone.
       - run: pnpm db:up
       - run: pnpm db:migrate
-      - run: pnpm db:seed
+      - run: pnpm catalogue:load
       - run: pnpm generate
       - name: Fail if a generated file is stale
         run: git add --intent-to-add . && git diff --exit-code

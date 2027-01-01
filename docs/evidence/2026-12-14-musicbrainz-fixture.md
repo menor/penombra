@@ -1,5 +1,7 @@
 # MusicBrainz fixture: stable output and polite requests
 
+**Outdated since 1 January 2027 (#151).** The script and this fixture are gone. `apps/api/import/cut-fixture.ts` now cuts the fixture from the import output.
+
 Measured 14 December 2026 for issue #67. Node 26.11.1, pnpm 11.24.0.
 
 The script `apps/api/scripts/fetch-fixture.ts` writes `apps/api/fixtures/release-groups.json`. Run it by hand with `pnpm --filter @penombra/api fixture:fetch`. No test, CI job or package script calls it.

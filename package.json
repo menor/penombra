@@ -20,7 +20,7 @@
     "test:smoke": "playwright test",
     "db:up": "docker compose up --detach --wait",
     "db:migrate": "pnpm --filter @penombra/api db:migrate",
-    "db:seed": "pnpm --filter @penombra/api db:seed",
+    "catalogue:load": "pnpm --filter @penombra/api catalogue:load",
     "catalogue:import": "pnpm --filter @penombra/api catalogue:import",
     "catalogue:publish": "pnpm --filter @penombra/api catalogue:publish",
     "stack": "docker compose --env-file deploy/.env.development --file deploy/compose.yaml",
