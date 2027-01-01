@@ -2,12 +2,12 @@
 // How and why: docs/adr/0017-ship-the-catalogue-in-the-image.md
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { copyFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
-import { checkTable, readSummary } from '../src/catalogue-folder.ts';
+import { checkTables, readSummary } from '../src/catalogue-folder.ts';
 import {
   CATALOGUE_TABLES,
   SUMMARY_FILE,
@@ -76,14 +76,11 @@ if (!settings.success) throw new Error(z.prettifyError(settings.error));
 const folder = path.resolve(settings.data.IMPORT_OUTPUT_FOLDER);
 
 // Everything that can fail without the network comes first.
-const summaryFile = path.join(folder, SUMMARY_FILE);
-const { summary, identity } = await readSummary(summaryFile);
+const { content, summary, identity } = await readSummary(path.join(folder, SUMMARY_FILE));
 const previous = existsSync(REPO_SUMMARY_FILE)
   ? (await readSummary(REPO_SUMMARY_FILE)).summary
   : undefined;
-await Promise.all(
-  CATALOGUE_TABLES.map((table) => checkTable(folder, table, summary.tables[table])),
-);
+await checkTables(folder, summary);
 console.log(`The files in ${folder} match their summary.`);
 
 const tag = `catalogue-${summary.dumpDate}-${identity.slice(0, 12)}`;
@@ -100,7 +97,7 @@ if (draft) {
   console.log(`Draft: ${draftUrl}\nNothing is public, and the summary in the repo is unchanged.`);
 } else {
   console.log(`Published: ${gh('release', 'edit', tag, '--draft=false')}`);
-  await copyFile(summaryFile, REPO_SUMMARY_FILE);
+  await writeFile(REPO_SUMMARY_FILE, content);
   console.log(`Wrote ${REPO_SUMMARY_FILE}. Commit it, and put this table in the pull request:`);
 }
 console.log(`\n${compareCounts(previous, summary)}`);

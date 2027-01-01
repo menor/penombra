@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
-import { readSummary } from '../src/catalogue-folder.ts';
+import { checkTables, readSummary } from '../src/catalogue-folder.ts';
 import { SUMMARY_FILE, tableFile, type CatalogueTable } from '../src/catalogue-summary.ts';
 import { writeCatalogueFolder } from './write-catalogue-folder.ts';
 
@@ -57,12 +57,16 @@ async function readTable(table: CatalogueTable): Promise<Table> {
 /** Keeps the rows whose value in this column is in the set. */
 async function cut(table: CatalogueTable, column: string, values: Set<string | undefined>) {
   const { header, rows } = await readTable(table);
+  // Without this, a misspelled column would cut the table to 0 rows.
+  if (!header.split('\t').includes(column)) throw new Error(`${table} has no column ${column}`);
   return { header, rows: rows.filter((row) => values.has(row[column])) };
 }
 
 const valuesOf = (column: string, ...tables: Table[]) =>
   new Set(tables.flatMap(({ rows }) => rows.map((row) => row[column])));
 
+const { summary } = await readSummary(path.join(source, SUMMARY_FILE));
+await checkTables(source, summary);
 const releaseGroups = await cut('release_group', 'mbid', new Set(RELEASE_GROUPS));
 if (releaseGroups.rows.length !== RELEASE_GROUPS.length) {
   const found = valuesOf('mbid', releaseGroups);
@@ -102,7 +106,6 @@ const toLines = ({ header, rows }: Table) => [
   header,
   ...rows.map((row) => Object.values(row).join('\t')),
 ];
-const { summary } = await readSummary(path.join(source, SUMMARY_FILE));
 const fixture = await writeCatalogueFolder(
   FIXTURE_FOLDER,
   summary.dumpDate,

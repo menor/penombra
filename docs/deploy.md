@@ -101,9 +101,9 @@ The image carries catalogue files and sets `CATALOGUE_FOLDER` to their folder. F
 4. Delete all catalogue rows and copy the new ones.
 5. Compare the row counts with the summary, then record the new identity.
 
-The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On 1 January 2027, on a laptop, the fixture took 0.2 s. The real catalogue took 4.1 s into empty tables and 7.4 s to replace another one. Omegon's time is not measured yet.
+The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On a laptop, the fixture took 0.2 s and the real catalogue 4.1 s ([measurements](evidence/2027-01-01-catalogue-load.md)). Omegon's time is not measured yet.
 
-If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). A failed load changes no rows. By then the old container is gone. We expect the site to stay down and `deploy` to turn red, but have not tested it on Omegon. Merge a fix or roll back.
+If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). A failed load changes no rows, but for now it also stops the site. [#152](https://github.com/menor/penombra/issues/152) will open the site with the old catalogue instead. The old container is gone by then. We expect the site to stay down and `deploy` to turn red, but have not tested it on Omegon. Merge a fix or roll back.
 
 ## Why the repo keeps Caddy and `compose.yaml`
 
@@ -149,7 +149,7 @@ Nothing rolls back on its own. A red `deploy` job means the site may be down or 
 
 Limits:
 
-- A rollback to a Phase 1 image is no longer supported. That means any image from before [#151](https://github.com/menor/penombra/issues/151). It writes its old fixture into the new tables, fails and exits, so the site goes down.
+- A rollback to a Phase 1 image is no longer supported. That means any image from before [#151](https://github.com/menor/penombra/issues/151). Its old fixture doesn't fit the new tables. The container exits and the site goes down.
 - A rollback also brings back the catalogue of the older image.
 - A rollback never undoes a migration ([ADR 0010](adr/0010-kysely-on-pg-with-sql-migrations.md)). The older image starts on the newer database, but its queries must still fit the tables.
 - Images up to `b1afc1c` don't report their release. For them the script deploys, then fails after 180 seconds. Check the site by hand.

@@ -5,7 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { Client } from 'pg';
 import { from as copyFrom } from 'pg-copy-streams';
-import { checkTable, readSummary } from '../catalogue-folder.ts';
+import { checkTables, readSummary } from '../catalogue-folder.ts';
 import {
   CATALOGUE_TABLES,
   SUMMARY_FILE,
@@ -45,8 +45,8 @@ export async function loadCatalogue(databaseUrl: string, folder: string): Promis
   }
 }
 
-async function replaceRows(client: Client, folder: string, { tables }: CatalogueSummary) {
-  await Promise.all(CATALOGUE_TABLES.map((table) => checkTable(folder, table, tables[table])));
+async function replaceRows(client: Client, folder: string, summary: CatalogueSummary) {
+  await checkTables(folder, summary);
   // Never `truncate`: it makes readers wait until the load ends (ADR 0018).
   await client.query('delete from loaded_catalogue');
   for (const table of CATALOGUE_TABLES.toReversed()) await client.query(`delete from ${table}`);
@@ -57,10 +57,9 @@ async function replaceRows(client: Client, folder: string, { tables }: Catalogue
     const { rows } = await client.query<{ count: number }>(
       `select count(*)::integer as count from ${table}`,
     );
-    if (rows[0]?.count !== tables[table].rows) {
-      throw new Error(
-        `${table} has ${rows[0]?.count} rows, but ${SUMMARY_FILE} says ${tables[table].rows}`,
-      );
+    const expected = summary.tables[table].rows;
+    if (rows[0]?.count !== expected) {
+      throw new Error(`${table} has ${rows[0]?.count} rows, but ${SUMMARY_FILE} says ${expected}`);
     }
   }
 }

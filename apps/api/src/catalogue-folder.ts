@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import {
+  CATALOGUE_TABLES,
   CatalogueSummary,
   SUMMARY_FILE,
   tableFile,
@@ -15,6 +16,7 @@ import {
 export async function readSummary(file: string) {
   const content = await readFile(file);
   return {
+    content,
     summary: CatalogueSummary.parse(JSON.parse(content.toString())),
     /** The catalogue's identity is the SHA-256 of its summary, byte for byte. */
     identity: createHash('sha256').update(content).digest('hex'),
@@ -22,7 +24,11 @@ export async function readSummary(file: string) {
 }
 
 /** Throws if the content of a file differs from its row count or checksum in the summary. */
-export async function checkTable(
+export async function checkTables(folder: string, { tables }: CatalogueSummary) {
+  await Promise.all(CATALOGUE_TABLES.map((table) => checkTable(folder, table, tables[table])));
+}
+
+async function checkTable(
   folder: string,
   table: CatalogueTable,
   expected: CatalogueSummary['tables'][CatalogueTable],
