@@ -2,7 +2,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { compress } from 'hono/compress';
 import type { Config } from './config.ts';
-import { createDatabase, isDatabaseUp } from './db/client.ts';
+import { createDatabase } from './db/client.ts';
 import { createCatalogue } from './modules/catalogue/index.ts';
 import { healthRoutes } from './routes/health.ts';
 import { releaseGroupRoutes } from './routes/release-groups.ts';
@@ -15,11 +15,9 @@ export function createApp(config: Config) {
   const app = new OpenAPIHono();
   // Not every host has a proxy that compresses. Caddy passes on a response that is already compressed.
   app.use(compress());
-  app.route(
-    '/api',
-    healthRoutes(() => isDatabaseUp(db), config.release),
-  );
-  app.route('/api', releaseGroupRoutes(createCatalogue(db)));
+  const catalogue = createCatalogue(db);
+  app.route('/api', healthRoutes(catalogue, config.release));
+  app.route('/api', releaseGroupRoutes(catalogue));
   app.route('/api', testErrorRoutes(config.testErrorSecret));
   app.doc31('/api/openapi.json', {
     openapi: '3.1.0',

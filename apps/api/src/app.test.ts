@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -89,11 +90,15 @@ test('an unknown MusicBrainz ID returns 404', async () => {
   expect(await response.json()).toEqual({ error: 'Release group not found' });
 });
 
-test('health returns 200 with the database up, and names the running release', async () => {
+test('health returns 200 and names the running release and the loaded catalogue', async () => {
+  // The global setup loads this folder. A catalogue's identity is the SHA-256 of its summary file.
+  const summary = await readFile(join(config.catalogueFolder, 'summary.json'));
+  const catalogue = createHash('sha256').update(summary).digest('hex');
+
   const response = await createApp({ ...config, release: 'abc123' }).app.request('/api/health');
 
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ database: 'up', release: 'abc123' });
+  expect(await response.json()).toEqual({ database: 'up', release: 'abc123', catalogue });
 });
 
 test.each([

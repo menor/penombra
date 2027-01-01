@@ -111,6 +111,8 @@ export interface components {
       /** @enum {string} */
       database: 'up' | 'down';
       release: string;
+      /** @description The identity of the loaded catalogue: the SHA-256 of its summary file. Null when none is loaded or the database is down. */
+      catalogue: string | null;
     };
     ReleaseGroup: {
       /** Format: uuid */
