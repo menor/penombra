@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
 import { createWorkspace, DATE, finish, readOutput, TIMEOUT } from './test-workspace.ts';
 
-// Tests a run that loses its database halfway, as when Docker stops. The dump is synthetic.
+// Tests a run that loses its database halfway. The dump is synthetic.
 
 test(
   'a lost database stops the run, removes the unpacked tables and keeps the last good output',
@@ -15,13 +15,19 @@ test(
     const before = await readOutput(output);
 
     const run = startImport(DATE);
+    // The run stands still meanwhile, so it can't finish first.
+    const killDatabase = async (container: string) => {
+      run.child.kill('SIGSTOP');
+      await promisify(execFile)('docker', ['kill', container]);
+      run.child.kill('SIGCONT');
+    };
     let log = '';
     let killed: Promise<unknown> | undefined;
     run.child.stdout?.on('data', (text: string) => {
       log += text;
       const container = /^Container: (.+)$/m.exec(log)?.[1];
       if (container && log.includes('Load the tables...')) {
-        killed ??= promisify(execFile)('docker', ['kill', container]);
+        killed ??= killDatabase(container);
       }
     });
     const failed = await finish(run);
