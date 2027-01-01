@@ -16,5 +16,5 @@ The catalogue lives in Penombra's own PostgreSQL database, loaded from the Music
 
 - The import script must be repeatable. Phase 2 of `plan.md` builds it.
 - The catalogue is a snapshot. Pages should show the dump date.
-- Tags come from `mbdump-derived`, which is CC BY-NC-SA 3.0, not CC0. See ADR 0007.
+- Tags and first release dates come from `mbdump-derived`, which is CC BY-NC-SA 3.0, not CC0. So are the cover choices. See ADR 0007.
 - Revisit if the dumps stop being published or their licence rules out a public copy.
