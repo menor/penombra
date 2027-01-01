@@ -6,7 +6,7 @@ Measured on 1 January 2027 for issue #150, at commit `7c0a916`. Dump `20261226-0
 
 2 runs, one after the other, gave identical files. `diff -r` on the 2 output folders printed nothing. `summary.json` has the SHA-256 `13ff19ab930cf337f52e134cdbdc4bde00d0e3beb91e58fd6b3ee2660ba399b4` in both.
 
-The 13 files and the summary take 7.9 MB. Uncompressed, the files take 18.9 MB. The checksums below cover the uncompressed content, and are the same for both runs.
+The 13 files and the summary take 7.9 MB. Uncompressed, the files take 18.9 MB. ADR 0016 says about 50 MB, which was the size inside PostgreSQL under an earlier rule. The checksums below cover the uncompressed content, and are the same for both runs.
 
 | Table | Rows | File size | SHA-256, runs 1 and 2 |
 |---|---|---|---|
@@ -39,7 +39,7 @@ The 13 files and the summary take 7.9 MB. Uncompressed, the files take 18.9 MB. 
 | Write the files | 0.9 s | 1.4 s |
 | **Total** | **30 min 6 s** | **33 min 39 s** |
 
-Both runs had low priority (`nice -n 10`), and the database was limited to 3 CPUs. Analysis scripts and small tests ran next to run 2. So these times are higher than on an idle machine.
+The total includes about 6 seconds outside the steps, such as the cleanup. Both runs had low priority (`nice -n 10`), and the database was limited to 3 CPUs. Analysis scripts and small tests ran next to run 2. So these times are higher than on an idle machine.
 
 ## Disk use
 
@@ -62,15 +62,22 @@ The dump itself takes another 8.6 GB. The settings file said 10 GB for the datab
 | Releases | 36,261 | 36,250 | 11 |
 | Release groups with 1 release | 29,317 | 29,312 | 5 |
 | Release groups without a tag | 15,293 | 15,290 | 3 |
+| Release groups with a core tag, compilations aside | 11,618 | 11,616 | 2 |
 | Various-artists compilations | 490 | 490 | 0 |
 | Release groups without a country, compilations aside | 5,258 | 5,258 | 0 |
 | Release groups with several countries | 441 | 441 | 0 |
 | Release groups without a year | 227 | 227 | 0 |
+| Artists with listed members | at most 303 | 307 | 4 more |
 | Tags | 1,730 | 2,749 | 1,019 |
 
-**All gaps except the tags come from 1 artist, Iren Aira.** 1 of their 8 release groups carries "synthwave" with an invisible character in front (U+2060). The count behind the ADRs compared only the letters of a tag, so it read this one as "synthwave". ADR 0014 ignores only case, spaces and hyphens, and so does the import. A recount on the raw tables with letters only gives the ADR figures: 4,290 artists, 32,192 release groups, 36,261 releases, 29,317 with 1 release and 15,293 without a tag.
+**2 odd spellings explain the gaps in release groups, releases and artists.** The count behind the ADRs compared only the letters of a tag. ADR 0014 ignores only case, spaces and hyphens, and so does the import.
 
-The import follows the ADR, so the SQL stays as it is. The artist's own tags are ambient, new age and meditation.
+- Iren Aira has 8 release groups with 11 releases. 1 carries "synthwave" with an invisible character in front (U+2060). The import doesn't match it, so the artist stays out. Their own tags are ambient, new age and meditation.
+- "Echoes" (`476a4d60-c747-4c3b-aae3-bc388ded505d`) carries "#synthwave". It is in the catalogue, without a core tag.
+
+A recount on the raw tables with letters only gives the ADR figures: 4,290 artists, 32,192 release groups and 36,261 releases. It also gives 29,317 with 1 release and 15,293 without a tag. The import follows the ADR, so the SQL stays as it is.
+
+**The 4 extra artists with members are probably the ones marked as a person.** MusicBrainz lists members for 4 such artists. Without them, the count is 303. The query behind the ADR figure is gone, so this is an inference.
 
 **The tag gap is a different way to count.** The ADR counted each spelling on release groups. The same recount gives 1,730 that way. The import merges spellings, which leaves 1,645 on release groups, and adds the tags that only artists carry. Together that is 2,749.
 
@@ -81,7 +88,7 @@ ADR 0015 counted labels on 21,772 release groups only. On all 32,184, the import
 | A real label | 13,584 (42%) |
 | Only "[no label]" | 6,097 (19%) |
 | No label data | 12,503 (39%). 9,972 of these have a Bandcamp link |
-| A Bandcamp album or track link | 21,961 (68%) |
+| A buy link (a Bandcamp album or track) | 21,961 (68%) |
 | A cover | 27,209 (85%) |
 
 ## Comparison with musicbrainz.org
