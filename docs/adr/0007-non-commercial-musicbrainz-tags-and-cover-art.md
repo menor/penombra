@@ -5,7 +5,7 @@ date: 2026-11-25
 
 # Non-commercial use of MusicBrainz tags and cover art
 
-Penombra stays non-commercial: no ads and no paid tier. MusicBrainz core data (artists, release groups, releases, labels, relationships and URLs) is CC0, but tags, including genre associations, are CC BY-NC-SA 3.0, and the catalogue is defined by core tags. First release dates and cover choices carry the same licence. So the site credits MusicBrainz, labels all 3 CC BY-NC-SA 3.0 wherever they are shown or exported, and earns no money. Checked on 25 November 2026 against the MusicBrainz [data licence](https://musicbrainz.org/doc/About/Data_License) and [database](https://musicbrainz.org/doc/MusicBrainz_Database) pages. This is a reading of the documentation, not legal advice.
+Penombra stays non-commercial: no ads and no paid tier. MusicBrainz core data (artists, release groups, releases, labels, relationships and URLs) is CC0, but tags, including genre associations, are CC BY-NC-SA 3.0, and the catalogue is defined by core tags. First release dates and cover choices carry the same licence. So the site credits MusicBrainz and earns no money. It labels all 3 CC BY-NC-SA 3.0 wherever they are shown or exported. Core data and tags were checked on 25 November 2026 against the MusicBrainz [data licence](https://musicbrainz.org/doc/About/Data_License) and [database](https://musicbrainz.org/doc/MusicBrainz_Database) pages. The other 2 facts were checked on 31 December 2026, as the next section says. This is a reading of the documentation, not legal advice.
 
 ## What is CC BY-NC-SA 3.0
 
@@ -17,11 +17,11 @@ Penombra stays non-commercial: no ads and no paid tier. MusicBrainz core data (a
 
 Everything else in the catalogue comes from `mbdump`, which is CC0. That includes the date of each release.
 
-Source: the `COPYING` file in each of the 3 archives of dump `20261226-002605`, checked on 31 December 2026. Until then this ADR named only tags. Those files hold the US version of the licence. The MusicBrainz pages link to the [general version](https://creativecommons.org/licenses/by-nc-sa/3.0/), and so do we.
+Source: the `COPYING` file in each of the 3 archives of dump `20261226-002605`, checked on 31 December 2026. Until then this ADR named only tags. The 2 CC BY-NC-SA files hold the US version of the licence. The MusicBrainz pages link to the [general version](https://creativecommons.org/licenses/by-nc-sa/3.0/), and so do we.
 
 ## Where the licence shows
 
-- **Every page, in the footer.** It credits MusicBrainz, names the 3 facts and links to the licence. Years appear on almost every page, public lists included, so there is no label next to each fact.
+- **Every page, in the footer.** It credits MusicBrainz, names the 3 facts and links to the licence. Years appear on most pages, public lists included. So 1 notice per page replaces a label next to each fact.
 - **Every MCP answer and every export** that holds 1 of the 3 facts. They have no footer, so they carry the credit, the licence and its link themselves. A year alone is enough to need it.
 - **The published catalogue files**, in their [licence notice](../../apps/api/import/LICENCE.md).
 

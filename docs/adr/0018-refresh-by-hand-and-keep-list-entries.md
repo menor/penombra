@@ -32,7 +32,7 @@ The merge of 2 entries is the only case where a refresh removes one. If both hav
 
 - **During a refresh:** errors for about 42 seconds. This is an estimate: 32 seconds for a deploy, measured on 21 December 2026, plus 10 seconds for a load of synthetic rows on a local machine (ADR 0017).
 - **At an old address:** a merged release group, artist or label redirects to the survivor's page. A page that left the catalogue says so and links to MusicBrainz.
-- **In the footer of every page:** the dump date, the licence of tags, first release dates and cover choices, and the cover source. MCP answers and exports carry the date and the licence (ADR 0007). A skipped refresh is visible this way.
+- **In the footer of every page:** the dump date, the licence notice (ADR 0007) and the cover source. MCP answers and exports carry the date, and the licence when ADR 0007 asks for it. A skipped refresh is visible this way.
 
 ## Who builds what
 
