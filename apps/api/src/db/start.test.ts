@@ -1,9 +1,6 @@
-import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { gzipSync } from 'node:zlib';
 import { sql } from 'kysely';
 import { expect, test } from 'vitest';
-import { CATALOGUE_TABLES, tableFile } from '../catalogue-summary.ts';
+import { CATALOGUE_TABLES } from '../catalogue-summary.ts';
 import {
   createEmptyDatabase,
   createPreparedDatabase,
@@ -70,20 +67,6 @@ test('if a migration fails, it logs the error and exits with an error, never lis
   expect(api.exitCode).toBeGreaterThan(0);
   expect(api.log()).toMatch(/relation "release_group" already exists/);
   expect(api.log()).not.toMatch(/API listening/);
-});
-
-test('if a catalogue file is damaged, it exits with an error and keeps the old rows', async () => {
-  const database = await createPreparedDatabase();
-  const before = await readRows(database.db);
-  const catalogue = await createSyntheticCatalogue();
-  await writeFile(path.join(catalogue, tableFile('redirect')), gzipSync('damaged\n'));
-
-  const api = await start(database.url, catalogue);
-
-  expect(api.exitCode).toBeGreaterThan(0);
-  expect(api.log()).toMatch(/redirect\.tsv\.gz does not match its SHA-256/);
-  expect(api.log()).not.toMatch(/API listening/);
-  expect(await readRows(database.db)).toEqual(before);
 });
 
 test('an older version starts on a database that a newer version migrated', async () => {

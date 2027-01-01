@@ -15,7 +15,9 @@ import { writeCatalogueFolder } from '../../import/write-catalogue-folder.ts';
 import { CATALOGUE_TABLES, tableFile, type CatalogueTable } from '../catalogue-summary.ts';
 import { createDatabase, type Database } from './client.ts';
 
-const { databaseUrl, catalogueFolder: fixtureFolder } = parseConfig(process.env);
+const config = parseConfig(process.env);
+const { databaseUrl } = config;
+export const fixtureFolder = config.catalogueFolder;
 
 /** A new, empty database, dropped after the test. */
 export async function createEmptyDatabase() {
@@ -34,13 +36,18 @@ export async function createEmptyDatabase() {
 }
 
 /** Runs the container's start command. Resolves when it listens or exits. */
-export async function start(apiDatabaseUrl: string, catalogueFolder = fixtureFolder) {
+export async function start(
+  apiDatabaseUrl: string,
+  catalogueFolder = fixtureFolder,
+  settings: NodeJS.ProcessEnv = {},
+) {
   // Below the range that systems hand out, so a clash is unlikely.
   const port = randomInt(20_000, 30_000);
   const api = spawn('sh', ['start.sh'], {
     cwd: new URL('../..', import.meta.url),
     env: {
       ...process.env,
+      ...settings,
       DATABASE_URL: apiDatabaseUrl,
       PORT: String(port),
       CATALOGUE_FOLDER: catalogueFolder,
@@ -56,9 +63,9 @@ export async function start(apiDatabaseUrl: string, catalogueFolder = fixtureFol
     api.stdout.on('data', () => log.includes('API listening') && resolve(null));
   });
   const exitCode = await Promise.race([exited, listening]);
-  /** Resolves once the process has exited and closed its database connections. */
+  /** Resolves once the process has exited. Skips the 3 seconds of a graceful stop. */
   const stop = async () => {
-    api.kill();
+    api.kill('SIGKILL');
     await exited;
   };
   return { exitCode, log: () => log, url: `http://127.0.0.1:${port}`, stop };
@@ -85,14 +92,18 @@ export async function readRows(db: Database) {
 
 export const SYNTHETIC_RELEASE_GROUP = '00000000-0000-4000-8000-000000000001';
 
-/** Another catalogue: 1 synthetic release group in the format of the fixture, and nothing else. */
-export async function createSyntheticCatalogue() {
+/** Another catalogue: 1 synthetic release group in the format of the fixture, plus `extraLines`. */
+export async function createSyntheticCatalogue(
+  extraLines: Partial<Record<CatalogueTable, string>> = {},
+) {
   const folder = await mkdtemp(path.join(tmpdir(), 'start-test-'));
   onTestFinished(() => rm(folder, { recursive: true }));
   const lines: Partial<Record<CatalogueTable, string[]>> = {};
   for (const table of CATALOGUE_TABLES) {
     const content = gunzipSync(await readFile(path.join(fixtureFolder, tableFile(table))));
     lines[table] = content.toString().split('\n').slice(0, 1);
+    const extraLine = extraLines[table];
+    if (extraLine) lines[table].push(extraLine);
   }
   lines.release_group?.push(
     [SYNTHETIC_RELEASE_GROUP, 'Synthetic', 'Nobody', 1984, '\\N', '\\N', '{}', '\\N'].join('\t'),

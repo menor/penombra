@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
-import { connect, createServer, type AddressInfo } from 'node:net';
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { buffer } from 'node:stream/consumers';
 import { gunzipSync } from 'node:zlib';
 import { onTestFinished } from 'vitest';
@@ -10,7 +10,9 @@ export async function startSlowDatabase(databaseUrl: string, heldText: string) {
   const queryHeld = Promise.withResolvers<void>();
   const released = Promise.withResolvers<void>();
   const { hostname, port } = new URL(databaseUrl);
+  const sockets = new Set<Socket>();
   const server = createServer((socket) => {
+    sockets.add(socket);
     const database = connect(Number(port), hostname);
     // A killed API resets its connection.
     socket.on('error', () => database.destroy());
@@ -28,7 +30,15 @@ export async function startSlowDatabase(databaseUrl: string, heldText: string) {
   await once(server.listen(0, '127.0.0.1'), 'listening');
   const url = new URL(databaseUrl);
   url.host = `127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { url: url.href, queryHeld: queryHeld.promise, release: released.resolve };
+  const cutConnections = () => {
+    for (const socket of sockets) socket.destroy();
+  };
+  return {
+    url: url.href,
+    queryHeld: queryHeld.promise,
+    release: released.resolve,
+    cutConnections,
+  };
 }
 
 /** Accepts what the API sends to Sentry, and keeps it as text. */

@@ -24,7 +24,7 @@ flowchart TD
 2. `publish` pushes the image that `smoke` tested to `ghcr.io/menor/penombra`. The tag is the commit hash.
 3. `deploy` runs [`deploy/omegon.sh`](../deploy/omegon.sh), which sends that hash to Omegon's deploy API. Omegon answers 204 before the new version serves.
 4. Omegon tells the old container to stop. The API takes requests for 3 more seconds, then exits. Then Omegon starts the new one. Traffic waits until `/api/health` answers 200, which needs a working database.
-5. The script asks the public site for its commit hash, for up to 180 seconds. Then the smoke test runs against the site.
+5. The script asks the public site for its commit hash, for up to 180 seconds. Then the smoke test runs against the site. It also compares the catalogue in `/api/health` with the summary in git.
 
 `deploy` skips a commit that is no longer the newest on `main`. That newer commit gets its own deploy.
 
@@ -39,7 +39,7 @@ Each deploy takes the site down. On 21 December 2026 the outage was about 32 sec
 | `bundle` | Pull requests and `main` | The web app builds and its route tree is current. It reports the JavaScript size, and never fails on it |
 | `smoke` | Pull requests and `main` | The image builds, starts and passes the browser tests behind Caddy |
 | `publish` | `main` only | The tested image is in the registry |
-| `deploy` | `main` only | The public site runs this commit and passes the browser tests. If it skipped an older commit, a pass proves neither |
+| `deploy` | `main` only | The public site runs this commit, holds its catalogue and passes the browser tests. If it skipped an older commit, a pass proves none of this |
 
 A pull request can merge only when the first 4 pass, plus `commitlint`, which checks the commit messages and the title.
 
@@ -103,7 +103,22 @@ The image carries catalogue files and sets `CATALOGUE_FOLDER` to their folder. F
 
 The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On a laptop, the fixture took 0.2 s and the real catalogue 4.1 s ([measurements](evidence/2027-01-01-catalogue-load.md)). Omegon's time is not measured yet.
 
-If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). A failed load changes no rows, but for now it also stops the site. [#152](https://github.com/menor/penombra/issues/152) will open the site with the old catalogue instead. The old container is gone by then. We expect the site to stay down and `deploy` to turn red, but have not tested it on Omegon. Merge a fix or roll back.
+### When a step fails
+
+A failed migration stops the container, and the API never listens. A failed load changes no rows. What happens next depends on the database. It holds a catalogue when it has a recorded identity:
+
+| Load result | Database holds a catalogue | Site | Alert |
+|---|---|---|---|
+| Success or skip | Yes | Opens | None |
+| Failure | Yes, the old one | Opens with the old one | Sentry, and a red deploy |
+| Failure | No | Stays down | Sentry, and a red deploy |
+
+- **The site opens with the old catalogue.** `/api/health` answers 200 and names the old identity. The smoke test expects the new one, so `deploy` turns red.
+- **The site stays down.** The old container is gone by then. `deploy` turns red after 180 seconds.
+- **Sentry.** The load step waits up to 2 seconds for its event to leave. The event is in `penombra-api`.
+- **Exit codes.** The load step exits with 3 when the old catalogue is still there. `start.sh` opens the site only after 0 or 3. So a load step that the system kills, for example for lack of memory, keeps the site down and sends no event.
+
+Merge a fix or roll back. Tests cover each row: [`start.test.ts`](../apps/api/src/db/start.test.ts) and [`failed-load.test.ts`](../apps/api/src/db/failed-load.test.ts). Nobody has tried a failure on Omegon.
 
 ## Why the repo keeps Caddy and `compose.yaml`
 
@@ -144,7 +159,7 @@ Nothing rolls back on its own. A red `deploy` job means the site may be down or 
    bash deploy/omegon.sh <commit hash>
    ```
 
-3. Test the site: `BASE_URL=https://penombra.menor.pro pnpm test:smoke`.
+3. Test the site: `BASE_URL=https://penombra.menor.pro pnpm test:smoke`. Run it from a checkout of the commit you deployed, because it expects that commit's catalogue.
 4. Revert the bad commit through a pull request. Until then, the next merge deploys it again.
 
 Limits:
@@ -182,5 +197,6 @@ A downed site opens an issue after about 10 minutes at most. A deploy takes the 
 | An older image on a database that a newer one migrated. Only a local test covers it | 21 December 2026 |
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
+| A failed catalogue load on Omegon, and the Sentry email for it. Local tests cover the load and the event | 1 January 2027 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
 | The idle limit of Omegon's router. We assume Envoy's default, 1 hour. The API keeps idle connections for 65 minutes ([#162](https://github.com/menor/penombra/issues/162)) | 29 December 2026 |

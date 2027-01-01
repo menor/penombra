@@ -23,6 +23,8 @@ const LOAD_LOCK = 151;
 export async function loadCatalogue(databaseUrl: string, folder: string): Promise<boolean> {
   const { summary, identity } = await readSummary(path.join(folder, SUMMARY_FILE));
   const client = new Client({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 });
+  // Without a listener, a lost connection crashes the process. With one, the next query throws.
+  client.on('error', (error) => console.error('Lost the database connection:', error));
   await client.connect();
   try {
     await client.query('begin');
