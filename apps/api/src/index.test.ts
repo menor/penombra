@@ -1,57 +1,13 @@
 import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { once } from 'node:events';
-import { createServer as createHttpServer } from 'node:http';
-import { connect, createServer, type AddressInfo } from 'node:net';
-import { buffer } from 'node:stream/consumers';
 import { setTimeout as wait } from 'node:timers/promises';
-import { gunzipSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { parseConfig } from './config.ts';
+import { startFakeSentry, startSlowDatabase } from './stand-ins.test-helpers.ts';
 
 const { databaseUrl } = parseConfig(process.env);
 const releaseGroupPath = '/api/release-groups/0713c531-8d14-4fd2-98ec-39da40c7190c';
-
-/** Passes traffic to the real database, but holds each release group query until `release()`. */
-async function startSlowDatabase() {
-  const queryHeld = Promise.withResolvers<void>();
-  const released = Promise.withResolvers<void>();
-  const { hostname, port } = new URL(databaseUrl);
-  const server = createServer((socket) => {
-    const database = connect(Number(port), hostname);
-    // A killed API resets its connection.
-    socket.on('error', () => database.destroy());
-    socket.on('close', () => database.destroy());
-    socket.on('data', async (chunk) => {
-      if (chunk.includes('release_group')) {
-        queryHeld.resolve();
-        await released.promise;
-      }
-      database.write(chunk);
-    });
-    database.pipe(socket);
-  });
-  onTestFinished(() => void server.close());
-  await once(server.listen(0, '127.0.0.1'), 'listening');
-  const url = new URL(databaseUrl);
-  url.host = `127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { url: url.href, queryHeld: queryHeld.promise, release: released.resolve };
-}
-
-/** Accepts what the API sends to Sentry, and keeps it as text. */
-async function startFakeSentry() {
-  const received: string[] = [];
-  const server = createHttpServer(async (request, response) => {
-    const body = await buffer(request);
-    const isGzipped = request.headers['content-encoding'] === 'gzip';
-    received.push((isGzipped ? gunzipSync(body) : body).toString());
-    response.end('{}');
-  });
-  onTestFinished(() => void server.close());
-  await once(server.listen(0, '127.0.0.1'), 'listening');
-  const { port } = server.address() as AddressInfo;
-  return { dsn: `http://public@127.0.0.1:${port}/1`, received: () => received.join('\n') };
-}
 
 /** Runs the API in its own process, as a host does. Resolves once it listens. */
 async function startApi(settings: NodeJS.ProcessEnv) {
@@ -85,7 +41,7 @@ test('a request sent 1 second after SIGTERM gets its full response, then the API
 });
 
 test('a request in progress at SIGTERM gets its full response, then the API exits', async () => {
-  const database = await startSlowDatabase();
+  const database = await startSlowDatabase(databaseUrl, 'release_group');
   const api = await startApi({ DATABASE_URL: database.url });
   const pending = fetch(api.url + releaseGroupPath);
   await database.queryHeld;
@@ -106,7 +62,7 @@ test('a request in progress at SIGTERM gets its full response, then the API exit
 });
 
 test('a request that never finishes cannot hold the API open for 10 seconds', async () => {
-  const database = await startSlowDatabase();
+  const database = await startSlowDatabase(databaseUrl, 'release_group');
   const api = await startApi({ DATABASE_URL: database.url });
   const cutOff = expect(fetch(api.url + releaseGroupPath)).rejects.toThrow();
   await database.queryHeld;
