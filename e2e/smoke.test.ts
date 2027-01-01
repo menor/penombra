@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('the site runs the expected release', async ({ request }) => {
@@ -6,6 +8,17 @@ test('the site runs the expected release', async ({ request }) => {
   const response = await request.get('/api/health');
 
   expect(await response.json()).toMatchObject({ release: process.env.RELEASE });
+});
+
+test('the site holds the catalogue that git names', async ({ request }) => {
+  // The summary of the catalogue in the image. Its SHA-256 is the catalogue's identity.
+  const summary = await readFile('apps/api/fixtures/catalogue/summary.json');
+  const response = await request.get('/api/health');
+
+  // After a failed load the site works, but with an older catalogue.
+  expect(await response.json()).toMatchObject({
+    catalogue: createHash('sha256').update(summary).digest('hex'),
+  });
 });
 
 // Both titles come from apps/api/fixtures/catalogue/, and are in the real catalogue too.

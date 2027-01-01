@@ -1,4 +1,4 @@
-import { Kysely, PostgresDialect, sql } from 'kysely';
+import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
 import type { DB } from './types.gen.ts';
 
@@ -11,15 +11,4 @@ export function createDatabase(databaseUrl: string): Database {
   // Without a listener, an idle connection that drops crashes the process.
   pool.on('error', (error) => console.error('Idle database connection failed:', error));
   return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
-}
-
-/** Answers within 3 seconds, even when the database goes silent on an open connection. */
-export async function isDatabaseUp(db: Database): Promise<boolean> {
-  try {
-    await sql`select 1`.execute(db, { signal: AbortSignal.timeout(3000) });
-    return true;
-  } catch (error) {
-    console.error('Health check query failed:', error);
-    return false;
-  }
 }

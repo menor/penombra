@@ -15,9 +15,13 @@
           },
           "release": {
             "type": "string"
+          },
+          "catalogue": {
+            "type": ["string", "null"],
+            "description": "The identity of the loaded catalogue: the SHA-256 of its summary file. Null when none is loaded or the database is down."
           }
         },
-        "required": ["database", "release"]
+        "required": ["database", "release", "catalogue"]
       },
       "ReleaseGroup": {
         "type": "object",
