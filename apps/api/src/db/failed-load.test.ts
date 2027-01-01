@@ -113,3 +113,15 @@ test('after a lost connection halfway, it tells Sentry and opens with the old ca
   expect(sentry.received()).toContain('Connection terminated unexpectedly');
   expect(await readRows(database.db)).toEqual(before);
 });
+
+test('when Sentry never answers, a failed load still opens with the old catalogue', async () => {
+  const database = await createPreparedDatabase();
+  const sentry = await startFakeSentry({ silent: true });
+
+  const api = await start(database.url, await createCatalogueWithWrongChecksum(), {
+    SENTRY_DSN: sentry.dsn,
+  });
+
+  expect(api.exitCode).toBeNull();
+  expect(api.log()).toMatch(/Sentry may not have the error/);
+});

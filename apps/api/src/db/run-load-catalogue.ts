@@ -13,6 +13,7 @@ const OLD_CATALOGUE_EXIT_CODE = 3;
 
 const config = parseConfig(process.env);
 const { databaseUrl, catalogueFolder } = config;
+// Sentry can't trace modules that loaded before it. This step sends errors only, so that is fine.
 startSentry(config);
 const startedAt = performance.now();
 try {
@@ -29,12 +30,17 @@ try {
   // Waits for the event to leave. Comes before the next query, which can fail too.
   if (!(await closeSentry(SENTRY_LIMIT_MS))) console.error('Sentry may not have the error');
 
-  await using db = createDatabase(databaseUrl);
-  const oldCatalogue = await createCatalogue(db).getLoadedIdentity();
+  const oldCatalogue = await findOldCatalogue();
   console.error(
     oldCatalogue
       ? `The database still holds catalogue ${oldCatalogue}`
       : 'The database holds no catalogue',
   );
-  process.exitCode = oldCatalogue ? OLD_CATALOGUE_EXIT_CODE : 1;
+  // Not `process.exitCode`: a request that Sentry never answers would keep the process open.
+  process.exit(oldCatalogue ? OLD_CATALOGUE_EXIT_CODE : 1);
+}
+
+async function findOldCatalogue() {
+  await using db = createDatabase(databaseUrl);
+  return await createCatalogue(db).getLoadedIdentity(AbortSignal.timeout(3000));
 }

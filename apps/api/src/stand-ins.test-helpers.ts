@@ -41,16 +41,19 @@ export async function startSlowDatabase(databaseUrl: string, heldText: string) {
   };
 }
 
-/** Accepts what the API sends to Sentry, and keeps it as text. */
-export async function startFakeSentry() {
+/** Accepts what the API sends to Sentry, and keeps it as text. A silent one never answers. */
+export async function startFakeSentry({ silent = false } = {}) {
   const received: string[] = [];
   const server = createHttpServer(async (request, response) => {
     const body = await buffer(request);
     const isGzipped = request.headers['content-encoding'] === 'gzip';
     received.push((isGzipped ? gunzipSync(body) : body).toString());
-    response.end('{}');
+    if (!silent) response.end('{}');
   });
-  onTestFinished(() => void server.close());
+  onTestFinished(() => {
+    server.close();
+    server.closeAllConnections();
+  });
   await once(server.listen(0, '127.0.0.1'), 'listening');
   const { port } = server.address() as AddressInfo;
   return { dsn: `http://public@127.0.0.1:${port}/1`, received: () => received.join('\n') };

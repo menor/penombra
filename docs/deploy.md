@@ -116,7 +116,10 @@ A failed migration stops the container, and the API never listens. A failed load
 - **The site opens with the old catalogue.** `/api/health` answers 200 and names the old identity. The smoke test expects the new one, so `deploy` turns red.
 - **The site stays down.** The old container is gone by then. `deploy` turns red after 180 seconds.
 - **Sentry.** The load step waits up to 2 seconds for its event to leave. The event is in `penombra-api`.
-- **Exit codes.** The load step exits with 3 when the old catalogue is still there. `start.sh` opens the site only after 0 or 3. So a load step that the system kills, for example for lack of memory, keeps the site down and sends no event.
+- **Exit codes.** The load step exits with 3 when the old catalogue is still there. `start.sh` opens the site only after 0 or 3.
+- **2 cases the table leaves out.** Both keep the site down, even with an old catalogue:
+  - The database can't be reached after the failure. Sentry still gets the event.
+  - The system kills the load step, for example for lack of memory. Sentry gets no event.
 
 Merge a fix or roll back. Tests cover each row: [`start.test.ts`](../apps/api/src/db/start.test.ts) and [`failed-load.test.ts`](../apps/api/src/db/failed-load.test.ts). Nobody has tried a failure on Omegon.
 
@@ -159,7 +162,7 @@ Nothing rolls back on its own. A red `deploy` job means the site may be down or 
    bash deploy/omegon.sh <commit hash>
    ```
 
-3. Test the site: `BASE_URL=https://penombra.menor.pro pnpm test:smoke`. Run it from a checkout of the commit you deployed, because it expects that commit's catalogue.
+3. Test the site: `BASE_URL=https://penombra.menor.pro pnpm test:smoke`. Run it from a checkout of the commit you deployed. It expects that commit's catalogue.
 4. Revert the bad commit through a pull request. Until then, the next merge deploys it again.
 
 Limits:
