@@ -8,7 +8,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { createApp } from './app.ts';
 import { parseConfig } from './config.ts';
 
-test.each(['DATABASE_URL', 'RELEASE', 'SENTRY_DSN', 'TEST_ERROR_SECRET'])(
+test.each(['DATABASE_URL', 'CATALOGUE_FOLDER', 'RELEASE', 'SENTRY_DSN', 'TEST_ERROR_SECRET'])(
   'building the app without %s throws, naming the setting',
   (setting) => {
     const environment = { ...process.env, [setting]: undefined };
@@ -72,10 +72,13 @@ test('a known release group returns 200 with its title and year', async () => {
 });
 
 test('a release group with no release date returns 200 with a null year', async () => {
-  const response = await app.request('/api/release-groups/4e6c0c0b-b89e-477d-b792-aa988822ed3a');
+  const response = await app.request('/api/release-groups/0bfbd07f-83c7-43c5-9842-861de2ad21c1');
 
   expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({ title: 'T(h)ree', firstReleaseYear: null });
+  expect(await response.json()).toMatchObject({
+    title: "SAINT LAURENT WOMEN'S SUMMER 23",
+    firstReleaseYear: null,
+  });
 });
 
 test('an unknown MusicBrainz ID returns 404', async () => {

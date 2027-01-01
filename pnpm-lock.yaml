@@ -59,6 +59,9 @@ importers:
       pg:
         specifier: 8.23.1
         version: 8.23.1
+      pg-copy-streams:
+        specifier: 7.0.0
+        version: 7.0.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -72,9 +75,6 @@ importers:
       kysely-codegen:
         specifier: 0.20.0
         version: 0.20.0(kysely@0.29.9)(pg@8.23.1)(typescript@6.0.3)
-      pg-copy-streams:
-        specifier: 7.0.0
-        version: 7.0.0
 
   apps/web:
     dependencies:

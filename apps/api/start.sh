@@ -3,7 +3,6 @@
 # container prepares its own database. The API never listens if a step fails.
 set -e
 node src/db/run-migrate.ts
-# Remove this step once the Phase 2 import fills the catalogue.
-node src/db/run-seed.ts
+node src/db/run-load-catalogue.ts
 # `exec` makes the API process 1, so it receives the host's SIGTERM.
 exec node src/index.ts

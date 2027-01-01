@@ -3,15 +3,157 @@
  * Please do not edit it manually.
  */
 
+export interface Artist {
+  /**
+   * 2-letter ISO 3166-1 code. Null when unknown.
+   */
+  country: string | null;
+  mbid: string;
+  name: string;
+  /**
+   * MusicBrainz's own type, such as Person or Group. Null when unknown.
+   */
+  type: string | null;
+}
+
+export interface ArtistConnection {
+  artist: string;
+  /**
+   * Null when the connected artist is outside the catalogue.
+   */
+  connected_artist: string | null;
+  /**
+   * A member of this band, or another project of this solo artist.
+   */
+  kind: string;
+  name: string;
+  position: number;
+}
+
+export interface ArtistLink {
+  artist: string;
+  site: string;
+  url: string;
+}
+
+export interface ArtistTag {
+  artist: string;
+  tag: string;
+  votes: number;
+}
+
+export interface Label {
+  mbid: string;
+  name: string;
+}
+
+export interface LabelLink {
+  label: string;
+  site: string;
+  url: string;
+}
+
+export interface LoadedCatalogue {
+  /**
+   * The name of the MusicBrainz dump, such as 20261226-002605.
+   */
+  dump_date: string;
+  /**
+   * The SHA-256 of its summary file.
+   */
+  identity: string;
+}
+
+export interface Redirect {
+  kind: string;
+  /**
+   * An ID in the table that kind names. 3 tables, so no foreign key.
+   */
+  new_mbid: string;
+  old_mbid: string;
+}
+
+export interface Release {
+  /**
+   * An album or track page, so a buy link.
+   */
+  bandcamp_url: string | null;
+  mbid: string;
+  release_day: number | null;
+  release_group: string;
+  release_month: number | null;
+  /**
+   * Of the earliest known date in any country. Null when unknown.
+   */
+  release_year: number | null;
+  /**
+   * False also when MusicBrainz has no label data. Then no release_label row exists either.
+   */
+  self_released: boolean;
+  title: string;
+}
+
 export interface ReleaseGroup {
+  /**
+   * The artists as printed on the release group.
+   */
+  artist_credit: string;
+  /**
+   * The release that has the cover. Null when none has one.
+   */
+  cover_release: string | null;
+  first_release_day: number | null;
+  first_release_month: number | null;
   /**
    * Null when MusicBrainz has no release date.
    */
   first_release_year: number | null;
   mbid: string;
   title: string;
+  /**
+   * MusicBrainz's own types. The primary type comes first, such as Album.
+   */
+  types: string[];
+}
+
+export interface ReleaseGroupArtist {
+  /**
+   * Null when the credited artist is outside the catalogue.
+   */
+  artist: string | null;
+  name: string;
+  position: number;
+  release_group: string;
+}
+
+export interface ReleaseGroupTag {
+  release_group: string;
+  tag: string;
+  votes: number;
+}
+
+export interface ReleaseLabel {
+  label: string;
+  release: string;
+}
+
+export interface Tag {
+  name: string;
 }
 
 export interface DB {
+  artist: Artist;
+  artist_connection: ArtistConnection;
+  artist_link: ArtistLink;
+  artist_tag: ArtistTag;
+  label: Label;
+  label_link: LabelLink;
+  loaded_catalogue: LoadedCatalogue;
+  redirect: Redirect;
+  release: Release;
   release_group: ReleaseGroup;
+  release_group_artist: ReleaseGroupArtist;
+  release_group_tag: ReleaseGroupTag;
+  release_label: ReleaseLabel;
+  tag: Tag;
 }

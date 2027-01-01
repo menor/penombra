@@ -12,7 +12,7 @@ The live site is a walking skeleton: 1 thin path through every layer.
 
 - The home page shows 1 release group: its title, year and MusicBrainz identifier ([page](apps/web/src/routes/release-groups.$mbid.tsx)).
 - The data comes from PostgreSQL, through my own application programming interface (API) ([route](apps/api/src/routes/release-groups.ts), [query](apps/api/src/modules/catalogue/index.ts)).
-- The database holds 20 real release groups, not the full catalogue ([fixture](apps/api/fixtures/release-groups.json)).
+- The database holds 20 real release groups, not the full catalogue ([fixture](apps/api/fixtures/catalogue/)).
 - The [health endpoint](https://penombra.menor.pro/api/health) reports the database state and the running commit ([code](apps/api/src/routes/health.ts)).
 - Each merge to `main` deploys. Then 4 browser tests run against the live site ([workflow](.github/workflows/check.yml), [tests](e2e/smoke.test.ts)).
 
@@ -28,7 +28,7 @@ Later phases will add filters by tag, year, country and label. Fans will keep pu
 
 - **Web app:** React, TanStack Router, TanStack Query, Tailwind and TypeScript ([`package.json`](apps/web/package.json), [architecture decision record (ADR) 0003](docs/adr/0003-single-page-app-with-tanstack-router.md)).
 - **API:** Hono and TypeScript on Node 26 ([`app.ts`](apps/api/src/app.ts), [ADR 0009](docs/adr/0009-hono-for-the-api.md)).
-- **Database:** PostgreSQL 18, with Kysely and plain migration files ([migrations](apps/api/migrations/), [ADR 0010](docs/adr/0010-kysely-on-pg-with-sql-migrations.md)).
+- **Database:** PostgreSQL 18, with Kysely and plain migration files ([migrations](apps/api/migrations/), [diagram](docs/catalogue-tables.md), [ADR 0010](docs/adr/0010-kysely-on-pg-with-sql-migrations.md)).
 - **API types:** generated from the OpenAPI document. A stale file fails the pipeline ([types](apps/web/src/api/schema.gen.ts), [ADR 0012](docs/adr/0012-api-types-generated-from-openapi.md)).
 - **Module boundaries:** 3 rules, checked on each commit ([rules](.dependency-cruiser.cjs), [ADR 0011](docs/adr/0011-api-modules-by-feature-with-enforced-boundaries.md)).
 - **Tests:** Vitest for the API, Playwright for the browser ([API tests](apps/api/src/app.test.ts), [browser tests](e2e/smoke.test.ts)).
@@ -64,10 +64,10 @@ You need Git, Docker, Node 26 and pnpm.
 git clone https://github.com/menor/penombra.git
 cd penombra
 pnpm install
-pnpm db:up       # start PostgreSQL in Docker
-pnpm db:migrate  # create the tables
-pnpm db:seed     # load 20 release groups
-pnpm dev         # start the API and the web app
+pnpm db:up           # start PostgreSQL in Docker
+pnpm db:migrate      # create the tables
+pnpm catalogue:load  # load 20 release groups
+pnpm dev             # start the API and the web app
 ```
 
 Open <http://localhost:5173>. The API uses port 3000 and PostgreSQL uses port 5432.
@@ -94,3 +94,5 @@ The route to an OVHcloud virtual private server (VPS) is deferred. It stays as t
 ## Licence
 
 Code: [MIT](LICENSE).
+
+The data in [`apps/api/fixtures/catalogue/`](apps/api/fixtures/catalogue/) comes from [MusicBrainz](https://musicbrainz.org). Its tags, cover choices and first release dates are CC BY-NC-SA 3.0. The rest is CC0 ([notice](apps/api/fixtures/catalogue/LICENCE.md)).

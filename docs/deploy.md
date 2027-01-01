@@ -13,7 +13,7 @@ flowchart TD
   deploy -->|commit hash| api[Omegon deploy API]
   api --> stop[Old container stops, the site goes down]
   registry -->|pull| start
-  stop --> start[New container: migrate, load fixture, start API]
+  stop --> start[New container: migrate, load catalogue, start API]
   start --> health{Does /api/health answer 200?}
   health -->|yes| traffic[Traffic reaches the new version]
   health -->|no| down[The site stays down]
@@ -35,7 +35,7 @@ Each deploy takes the site down. On 21 December 2026 the outage was about 32 sec
 | Job | Runs on | A pass proves |
 |---|---|---|
 | `check` | Pull requests and `main` | Format, lint, types, module boundaries, line limit and Vitest tests pass |
-| `database` | Pull requests and `main` | Migrations and the fixture load into an empty database. The generated files are current |
+| `database` | Pull requests and `main` | Migrations and the catalogue load into an empty database. The generated files are current |
 | `bundle` | Pull requests and `main` | The web app builds and its route tree is current. It reports the JavaScript size, and never fails on it |
 | `smoke` | Pull requests and `main` | The image builds, starts and passes the browser tests behind Caddy |
 | `publish` | `main` only | The tested image is in the registry |
@@ -49,8 +49,8 @@ The container stops at startup and names the setting when one is missing or inva
 
 | Setting | Where it lives | Used by |
 |---|---|---|
-| `NODE_ENV`, `PORT`, `WEB_ROOT`, `RELEASE` | The image ([`Dockerfile`](../Dockerfile)). `RELEASE` is the commit hash | The API |
-| `DATABASE_URL` | Omegon console | Migrations, fixture and API |
+| `NODE_ENV`, `PORT`, `WEB_ROOT`, `CATALOGUE_FOLDER`, `RELEASE` | The image ([`Dockerfile`](../Dockerfile)). `RELEASE` is the commit hash | The API |
+| `DATABASE_URL` | Omegon console | Migrations, catalogue load and API |
 | `SENTRY_DSN` | Omegon console. The `penombra-api` project. GitHub holds a copy as `SENTRY_DSN_API`, which no workflow reads | The API |
 | `TEST_ERROR_SECRET` | Omegon console. GitHub holds a copy, which no workflow reads | The API |
 | `OMEGON_DEPLOY_KEY` | GitHub secret | `deploy` |
@@ -89,13 +89,21 @@ Each build on `main` creates 1 release, named by the commit hash, in `penombra-w
 
 Checked on 28 December 2026: the release for `427abbe` lists its commits and both projects ([evidence](evidence/2026-12-28-suspect-commits.md)).
 
-## Migrations and the fixture
+## Migrations and the catalogue
 
-Both run at every container start, before the API listens ([`start.sh`](../apps/api/start.sh)). CI can't reach the database. A restart runs only new migrations and rewrites no unchanged fixture rows.
+Both run at every container start, before the API listens ([`start.sh`](../apps/api/start.sh)). CI can't reach the database. A restart runs only new migrations and changes no catalogue rows.
 
-If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). By then the old container is gone. We expect the site to stay down and `deploy` to turn red, but have not tested it on Omegon. Merge a fix or roll back.
+The image carries catalogue files and sets `CATALOGUE_FOLDER` to their folder. For now that is the fixture: 20 real release groups ([files](../apps/api/fixtures/catalogue/)). The load step ([`load-catalogue.ts`](../apps/api/src/db/load-catalogue.ts)) does this in 1 transaction:
 
-The fixture step goes away when the Phase 2 import fills the catalogue.
+1. Take a database lock, so 2 containers never load at once.
+2. Compare the identity of the files with the one in the database. Stop if they match. The identity is the SHA-256 of `summary.json`.
+3. Check the SHA-256 and row count of each file.
+4. Delete all catalogue rows and copy the new ones.
+5. Compare the row counts with the summary, then record the new identity.
+
+The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On 1 January 2027, on a laptop, the fixture took 0.2 s. The real catalogue took 4.1 s into empty tables and 7.4 s to replace another one. Omegon's time is not measured yet.
+
+If either step fails, the container logs the error and exits. The API never listens ([tests](../apps/api/src/db/start.test.ts)). A failed load changes no rows. By then the old container is gone. We expect the site to stay down and `deploy` to turn red, but have not tested it on Omegon. Merge a fix or roll back.
 
 ## Why the repo keeps Caddy and `compose.yaml`
 
@@ -141,6 +149,8 @@ Nothing rolls back on its own. A red `deploy` job means the site may be down or 
 
 Limits:
 
+- A rollback to a Phase 1 image is no longer supported. That means any image from before [#151](https://github.com/menor/penombra/issues/151). It writes its old fixture into the new tables, fails and exits, so the site goes down.
+- A rollback also brings back the catalogue of the older image.
 - A rollback never undoes a migration ([ADR 0010](adr/0010-kysely-on-pg-with-sql-migrations.md)). The older image starts on the newer database, but its queries must still fit the tables.
 - Images up to `b1afc1c` don't report their release. For them the script deploys, then fails after 180 seconds. Check the site by hand.
 

@@ -29,14 +29,14 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter @penombra/ap
 # known vulnerabilities. It ships English locale data only, and no npm.
 FROM alpine:3.25
 RUN apk add --no-cache 'nodejs~26' && adduser -D -H -u 1000 node
-ENV NODE_ENV=production PORT=3000 WEB_ROOT=../web/dist
+ENV NODE_ENV=production PORT=3000 WEB_ROOT=../web/dist CATALOGUE_FOLDER=fixtures/catalogue
 WORKDIR /app/apps/api
 # apps/api/node_modules links into /app/node_modules, so both keep their paths.
 COPY --from=api /app/node_modules /app/node_modules
 COPY --from=api /app/apps/api/node_modules node_modules
 COPY apps/api/package.json ./
 COPY apps/api/src src
-# start.sh runs the migrations and loads the fixture before the API listens.
+# start.sh runs the migrations and loads the catalogue before the API listens.
 COPY apps/api/start.sh ./
 COPY apps/api/migrations migrations
 COPY apps/api/fixtures fixtures
