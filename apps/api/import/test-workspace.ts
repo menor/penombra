@@ -26,8 +26,8 @@ export async function createWorkspace(onFinished: (cleanUp: () => Promise<void>)
   const exceptions = path.join(root, 'exceptions.csv');
   await writeFile(exceptions, syntheticExceptions());
 
-  /** Runs the import command. Never throws: a failed run has another exit code. */
-  const runImport = async (...args: string[]) => {
+  /** Starts the import command, for a test that acts during the run. */
+  const startImport = (...args: string[]) => {
     const env = {
       ...process.env,
       DUMP_FOLDER: dumps,
@@ -37,20 +37,23 @@ export async function createWorkspace(onFinished: (cleanUp: () => Promise<void>)
       DOWNLOAD_RETRY_MS: '1',
     };
     const options = { cwd: path.join(import.meta.dirname, '..'), env };
-    try {
-      const { stdout, stderr } = await promisify(execFile)(
-        process.execPath,
-        ['import/run.ts', ...args],
-        options,
-      );
-      return { exitCode: 0, log: stdout + stderr };
-    } catch (error) {
-      const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string };
-      return { exitCode: code, log: stdout + stderr };
-    }
+    return promisify(execFile)(process.execPath, ['import/run.ts', ...args], options);
   };
+  /** Runs the import command. Never throws: a failed run has another exit code. */
+  const runImport = async (...args: string[]) => finish(startImport(...args));
   const { requests, failures } = server;
-  return { published, dumps, output, exceptions, requests, failures, runImport };
+  return { published, dumps, output, exceptions, requests, failures, startImport, runImport };
+}
+
+/** Waits for a run to end, also when it fails. */
+export async function finish(run: Promise<{ stdout: string; stderr: string }>) {
+  try {
+    const { stdout, stderr } = await run;
+    return { exitCode: 0, log: stdout + stderr };
+  } catch (error) {
+    const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string };
+    return { exitCode: code, log: stdout + stderr };
+  }
 }
 
 /** For `beforeAll`: 1 finished run that several tests read. */

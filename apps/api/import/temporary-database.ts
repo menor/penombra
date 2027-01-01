@@ -58,6 +58,9 @@ async function connect(connectionString: string) {
   const deadline = Date.now() + START_TIMEOUT_MS;
   for (;;) {
     const client = new Client({ connectionString });
+    // A lost connection also rejects the running query, and that stops the run. Without a listener,
+    // this event ends the process at once, and the unpacked tables stay on the disk.
+    client.on('error', () => {});
     try {
       await client.connect();
       return client;
