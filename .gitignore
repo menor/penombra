@@ -8,6 +8,7 @@ coverage/
 # MusicBrainz dumps and the catalogue files made from them
 /dumps/
 /catalogue*/
+/apps/api/catalogue/
 
 # Python
 __pycache__/

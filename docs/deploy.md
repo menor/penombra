@@ -35,7 +35,7 @@ Each deploy takes the site down. On 21 December 2026 the outage was about 32 sec
 | Job | Runs on | A pass proves |
 |---|---|---|
 | `check` | Pull requests and `main` | Format, lint, types, module boundaries, line limit and Vitest tests pass |
-| `database` | Pull requests and `main` | Migrations and the catalogue load into an empty database. The generated files are current |
+| `database` | Pull requests and `main` | Migrations and the published catalogue load into an empty database. The fixture then replaces it. The generated files are current |
 | `bundle` | Pull requests and `main` | The web app builds and its route tree is current. It reports the JavaScript size, and never fails on it |
 | `smoke` | Pull requests and `main` | The image builds, starts and passes the browser tests behind Caddy |
 | `publish` | `main` only | The tested image is in the registry |
@@ -93,7 +93,16 @@ Checked on 28 December 2026: the release for `427abbe` lists its commits and bot
 
 Both run at every container start, before the API listens ([`start.sh`](../apps/api/start.sh)). CI can't reach the database. A restart runs only new migrations and changes no catalogue rows.
 
-The image carries catalogue files and sets `CATALOGUE_FOLDER` to their folder. For now that is the fixture: 20 real release groups ([files](../apps/api/fixtures/catalogue/)). The load step ([`load-catalogue.ts`](../apps/api/src/db/load-catalogue.ts)) does this in 1 transaction:
+The image carries 2 catalogues. `CATALOGUE_FOLDER` picks the one to load:
+
+| `CATALOGUE_FOLDER` | Catalogue | Source |
+|---|---|---|
+| `fixtures/catalogue`, the image's default | The fixture: 20 real release groups | [Files in git](../apps/api/fixtures/catalogue/) |
+| `catalogue` | The published catalogue: 32,184 release groups | The GitHub Release that [`catalogue-summary.json`](../apps/api/catalogue-summary.json) names |
+
+The image build downloads the published one without a token ([`download-published.ts`](../apps/api/import/download-published.ts)). A missing file or a wrong checksum fails the build. Production moves to it in [#157](https://github.com/menor/penombra/issues/157), after a trial ([#156](https://github.com/menor/penombra/issues/156)).
+
+The load step ([`load-catalogue.ts`](../apps/api/src/db/load-catalogue.ts)) does this in 1 transaction:
 
 1. Take a database lock, so 2 containers never load at once.
 2. Compare the identity of the files with the one in the database. Stop if they match. The identity is the SHA-256 of `summary.json`.
@@ -201,5 +210,6 @@ A downed site opens an issue after about 10 minutes at most. A deploy takes the 
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
 | A failed catalogue load on Omegon, and the Sentry email for it. Local tests cover the load and the event | 1 January 2027 |
+| Whether a `CATALOGUE_FOLDER` set in the Omegon console overrides the image's default. It does with `docker run` | 2 January 2027 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
 | The idle limit of Omegon's router. We assume Envoy's default, 1 hour. The API keeps idle connections for 65 minutes ([#162](https://github.com/menor/penombra/issues/162)) | 29 December 2026 |

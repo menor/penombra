@@ -9,6 +9,7 @@
     "db:migrate": "node --env-file=.env.development src/db/run-migrate.ts",
     "catalogue:load": "node --env-file=.env.development src/db/run-load-catalogue.ts",
     "catalogue:import": "node --env-file=.env.development import/run.ts",
+    "catalogue:download": "node import/download-published.ts",
     "catalogue:publish": "node --env-file=.env.development import/publish.ts",
     "generate:types": "kysely-codegen --dialect postgres --env-file .env.development --exclude-pattern 'kysely_*' --out-file src/db/types.gen.ts",
     "generate:openapi": "node --env-file=.env.development scripts/write-openapi.ts"

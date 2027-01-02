@@ -1,7 +1,8 @@
 name: check
 
 # `check` runs the same command as the pre-commit hook, plus tests.
-# `database` runs every migration on an empty database and checks the generated files.
+# `database` runs every migration on an empty database, loads the published catalogue and the
+# fixture, and checks the generated files.
 # `bundle` builds the web app and reports its size. It never fails on size.
 # `smoke` builds the image and tests the Compose stack in a browser.
 # The ruleset on main requires all 4.
@@ -55,6 +56,13 @@ jobs:
       # The local commands, so CI proves they work on a fresh clone.
       - run: pnpm db:up
       - run: pnpm db:migrate
+      # The files that the image build downloads, into tables that are still empty.
+      - run: pnpm catalogue:download
+      - name: Load the published catalogue
+        run: pnpm catalogue:load
+        env:
+          CATALOGUE_FOLDER: catalogue
+      # The fixture replaces it.
       - run: pnpm catalogue:load
       - run: pnpm generate
       - name: Fail if a generated file is stale

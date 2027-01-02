@@ -7,6 +7,8 @@
 !tsconfig.base.json
 **/node_modules
 **/dist
+# The build downloads its own copy.
+apps/api/catalogue
 **/.env*
 **/*.tsbuildinfo
 **/*.test.ts

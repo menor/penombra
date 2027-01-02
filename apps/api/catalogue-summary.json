@@ -1,0 +1,57 @@
+{
+  "dumpDate": "20261226-002605",
+  "tables": {
+    "artist": {
+      "rows": 4289,
+      "sha256": "22bc7eda03d7c20923cdc6a246b6121155b0c9707b466291a22e29bcfae61a7d"
+    },
+    "artist_connection": {
+      "rows": 2532,
+      "sha256": "fa0780e7b6a8fa5db06e5e100fc3429cfd1b70f28fff798aaff452eb2f1b3b25"
+    },
+    "artist_link": {
+      "rows": 6912,
+      "sha256": "ead6715a8b09aa4eaed2b5edcddb993e78baee09bd7590f52a594779a01cc10d"
+    },
+    "tag": {
+      "rows": 2749,
+      "sha256": "18bc48cb444fa8e783db1214614504a4fb219732ea40d7e960d49c5dc041439e"
+    },
+    "artist_tag": {
+      "rows": 7937,
+      "sha256": "3c1916dec30e5ffa87933b2fc8a0420a8d1d7c8d7bf22d4d39519692c591bf03"
+    },
+    "release_group": {
+      "rows": 32184,
+      "sha256": "8fd1c30fa2cf86b14afc89304a092887723123ef37649e83149af8e0b6743504"
+    },
+    "release_group_artist": {
+      "rows": 36124,
+      "sha256": "4486205627631537d138d5a0ea792c4990339899cb76b4551092c64bb7d7d2d4"
+    },
+    "release_group_tag": {
+      "rows": 80114,
+      "sha256": "0184dc79cff0c440056c87a5fc79029f9809e79ab797731b21a7e078a40916e3"
+    },
+    "release": {
+      "rows": 36250,
+      "sha256": "2b674e42b050afdb1981c8e7b870e1579c280c2518546851c19eb86848ba3625"
+    },
+    "label": {
+      "rows": 3307,
+      "sha256": "053191e2f76a6ec44f3cb16e9d57b93873c41e4c7d1451ffc4446a04f46cf0db"
+    },
+    "label_link": {
+      "rows": 1333,
+      "sha256": "1a43815b01c8a02ab751cbc120c2037d546ababeb45ea5e80f02088147e261bc"
+    },
+    "release_label": {
+      "rows": 16287,
+      "sha256": "f018b23c6e11f07f2df91a95247e9dc91f7d9e4647218322485628635caaeaf8"
+    },
+    "redirect": {
+      "rows": 1535,
+      "sha256": "43ab438389fcb3afb37e0182f6d9bace3d4c947feb87f290c79670c1949de5f4"
+    }
+  }
+}
