@@ -25,16 +25,16 @@ test.concurrent(
 );
 
 test.concurrent(
-  'a 503 that later succeeds only delays the run',
+  'a busy or broken server that recovers only delays the run',
   { timeout: TIMEOUT },
   async (context) => {
     const { requests, failures, runImport } = await createWorkspace(context.onTestFinished);
-    failures[ARCHIVE] = ['503', '503'];
+    failures[ARCHIVE] = ['429', '502', '503'];
 
     const { exitCode } = await runImport(DATE);
 
     expect(exitCode).toBe(0);
-    expect(requests.filter(({ url }) => url.endsWith(ARCHIVE))).toHaveLength(3);
+    expect(requests.filter(({ url }) => url.endsWith(ARCHIVE))).toHaveLength(4);
   },
 );
 

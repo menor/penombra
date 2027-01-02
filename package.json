@@ -22,6 +22,7 @@
     "db:migrate": "pnpm --filter @penombra/api db:migrate",
     "catalogue:load": "pnpm --filter @penombra/api catalogue:load",
     "catalogue:import": "pnpm --filter @penombra/api catalogue:import",
+    "catalogue:download": "pnpm --filter @penombra/api catalogue:download",
     "catalogue:publish": "pnpm --filter @penombra/api catalogue:publish",
     "stack": "docker compose --env-file deploy/.env.development --file deploy/compose.yaml",
     "stack:up": "docker build --build-arg RELEASE --build-arg SENTRY_DSN_WEB --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN --secret id=SENTRY_ORG,env=SENTRY_ORG --tag penombra:local . && pnpm stack up --detach --wait",

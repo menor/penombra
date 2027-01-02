@@ -14,6 +14,7 @@ import {
   tableFile,
   type CatalogueSummary,
 } from '../src/catalogue-summary.ts';
+import { githubReleaseTag } from './github-release-tag.ts';
 
 const LICENCE_FILE = fileURLToPath(new URL('LICENCE.md', import.meta.url));
 /** The summary of the catalogue that this version of the repo ships. */
@@ -83,7 +84,7 @@ const previous = existsSync(REPO_SUMMARY_FILE)
 await checkTables(folder, summary);
 console.log(`The files in ${folder} match their summary.`);
 
-const tag = `catalogue-${summary.dumpDate}-${identity.slice(0, 12)}`;
+const tag = githubReleaseTag(summary, identity);
 refuseOverwrite(tag, folder);
 
 // A draft is not public. So a failed upload never shows a GitHub Release with missing files.

@@ -25,6 +25,15 @@ RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
 FROM workspace AS api
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter @penombra/api
 
+# The published catalogue that catalogue-summary.json names. A wrong checksum fails the build.
+FROM api AS catalogue
+WORKDIR /app/apps/api
+COPY apps/api/catalogue-summary.json ./
+COPY apps/api/src/catalogue-folder.ts apps/api/src/catalogue-summary.ts src/
+COPY apps/api/import/download-published.ts apps/api/import/download.ts apps/api/import/github-release-tag.ts import/
+RUN node import/download-published.ts
+COPY apps/api/import/LICENCE.md catalogue/
+
 # Alpine's own Node package: 36 MB gzipped against 91 MB on node:26-slim, with fewer
 # known vulnerabilities. It ships English locale data only, and no npm.
 FROM alpine:3.25
@@ -40,6 +49,8 @@ COPY apps/api/src src
 COPY apps/api/start.sh ./
 COPY apps/api/migrations migrations
 COPY apps/api/fixtures fixtures
+# The real catalogue, switched off: CATALOGUE_FOLDER=catalogue loads it instead of the fixture.
+COPY --from=catalogue /app/apps/api/catalogue catalogue
 COPY --from=web /app/apps/web/dist /app/apps/web/dist
 # GitHub links the published package to this repository through this label.
 LABEL org.opencontainers.image.source=https://github.com/menor/penombra
