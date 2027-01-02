@@ -85,7 +85,7 @@ Phase 1 runs on Omegon Cloud, a container host in beta ([ADR 0013](docs/adr/0013
 
 - GitHub Actions builds 1 image per commit and tests it. It then asks Omegon to run that image ([script](deploy/omegon.sh)).
 - The container runs the migrations before the API starts ([`start.sh`](apps/api/start.sh)).
-- Each deploy takes the site down for a short time. I measured 32 seconds on 21 December 2026 ([#73](https://github.com/menor/penombra/issues/73)).
+- The site runs 2 containers, and a deploy replaces them in turn. I measured 0 failed requests in 3 deploys on 2 January 2027 ([evidence](docs/evidence/2027-01-02-real-catalogue-on-omegon.md)).
 - Rollback is a manual step.
 - The full path from merge to production, with a diagram: [`docs/deploy.md`](docs/deploy.md).
 

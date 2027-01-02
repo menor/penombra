@@ -28,7 +28,7 @@ Decided in [#132](https://github.com/menor/penombra/issues/132).
 
 Omegon's load speed and storage limit are unknown. Before the first real release, we time a load there and watch the storage. By default, the host waits 30 seconds for a healthy start, and a start took 15 seconds on 21 December 2026. If the load gets close to that limit, we raise it. If we can't, the load moves behind the running API.
 
-Result on 2 January 2027: go. The load took 15.4 s, the start 40 s, and no request failed. The 30 seconds turned out to be a wait before the first check, not a limit, and it is now 60. Storage is not measured ([evidence](../evidence/2027-01-02-real-catalogue-on-omegon.md)).
+Result on 2 January 2027: go, after raising the 30 seconds to 60. The load took 15.4 s and the start 40 s. No request failed, because the site now runs 2 instances. The setting also makes each deploy wait that long. Storage is not measured ([evidence](../evidence/2027-01-02-real-catalogue-on-omegon.md)).
 
 ## The measurement
 

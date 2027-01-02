@@ -16,7 +16,7 @@ flowchart TD
   stop --> start[New container: migrate, load catalogue, start API]
   start --> health{After 60 s, does /api/health answer 200?}
   health -->|yes| traffic[Traffic reaches the new version, then the second container is replaced]
-  health -->|no| down[The other old container keeps serving]
+  health -->|no| down[The other old container should keep serving]
   traffic --> test[deploy runs the smoke test on the public site]
 ```
 
@@ -28,7 +28,7 @@ flowchart TD
 
 `deploy` skips a commit that is no longer the newest on `main`. That newer commit gets its own deploy.
 
-A deploy keeps the site up. On 2 January 2027, 3 deploys had 0 failed requests, 1 of them with a load of the real catalogue ([measurements](evidence/2027-01-02-real-catalogue-on-omegon.md)). With 1 container, each deploy took the site down for about 32 seconds ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
+With 2 containers, a deploy should keep the site up. On 2 January 2027, 3 deploys had 0 failed requests ([measurements](evidence/2027-01-02-real-catalogue-on-omegon.md)). They changed settings, not the image. 1 of them loaded the real catalogue. With 1 container, the outage was about 32 seconds on 21 December 2026 ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
 
 ## What each job proves
 
@@ -45,7 +45,7 @@ A pull request can merge only when the first 4 pass, plus `commitlint`, which ch
 
 ## Settings
 
-The container stops at startup and names the setting when one is missing or invalid ([`config.ts`](../apps/api/src/config.ts)). Set a new one in the Omegon console before the merge that needs it. Otherwise the site goes down.
+The container stops at startup and names the setting when one is missing or invalid ([`config.ts`](../apps/api/src/config.ts)). Set a new one in the Omegon console before the merge that needs it. Otherwise the new containers don't start.
 
 | Setting | Where it lives | Used by |
 |---|---|---|
@@ -68,7 +68,7 @@ These are also set in the Omegon console. Saving a setting there starts a deploy
 | Image name | `ghcr.io/menor/penombra` |
 | Scaling | Fixed, 2 instances |
 | Healthcheck path | `/api/health` |
-| Healthcheck grace period | 60 seconds. Omegon waits this long before it trusts a new container. A start with the real catalogue takes 40 s. Keep it well below the 180 s that `deploy/omegon.sh` waits |
+| Healthcheck grace period | 60 seconds. Omegon waits at least this long before it replaces the second container. A start with a load of the real catalogue took 40 s. Keep it well below the 180 s that `deploy/omegon.sh` waits |
 
 ### Links from Sentry to GitHub
 
@@ -123,21 +123,21 @@ The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the
 
 A failed migration stops the container, and the API never listens. A failed load changes no rows. What happens next depends on the database. It holds a catalogue when it has a recorded identity:
 
-| Load result | Database holds a catalogue | Site | Alert |
+| Load result | Database holds a catalogue | New container | Alert |
 |---|---|---|---|
 | Success or skip | Yes | Opens | None |
 | Failure | Yes, the old one | Opens with the old one | Sentry, and a red deploy |
 | Failure | No | Stays down | Sentry, and a red deploy |
 
 - **The site opens with the old catalogue.** `/api/health` answers 200 and names the old identity. The smoke test expects the new one, so `deploy` turns red.
-- **The site stays down.** This is the result with 1 container. With 2, the other old one should keep serving, as it did when an image was missing ([#122](https://github.com/menor/penombra/issues/122)). Nobody has tried a container that exits. `deploy` turns red after 180 seconds.
+- **The new container stays down.** With 1 container, so does the site. With 2, the other old one should keep serving. It did when an image was missing ([#122](https://github.com/menor/penombra/issues/122)). Nobody has tried a container that exits. `deploy` turns red after 180 seconds.
 - **Sentry.** The load step waits up to 2 seconds for its event to leave. The event is in `penombra-api`.
 - **Exit codes.** The load step exits with 3 when the old catalogue is still there. `start.sh` opens the site only after 0 or 3.
-- **2 cases the table leaves out.** Both keep the site down, even with an old catalogue:
+- **2 cases the table leaves out.** Both keep the new container down, even with an old catalogue:
   - The database can't be reached after the failure. Sentry still gets the event.
   - The system kills the load step, for example for lack of memory. Sentry gets no event.
 
-Merge a fix or roll back. Tests cover each row: [`start.test.ts`](../apps/api/src/db/start.test.ts) and [`failed-load.test.ts`](../apps/api/src/db/failed-load.test.ts). Nobody has tried a failure on Omegon.
+Merge a fix or roll back. Tests cover each row: [`start.test.ts`](../apps/api/src/db/start.test.ts) and [`failed-load.test.ts`](../apps/api/src/db/failed-load.test.ts). Nobody has tried a failed load or migration on Omegon.
 
 ## Why the repo keeps Caddy and `compose.yaml`
 
@@ -165,7 +165,7 @@ curl -X POST -H @<(echo "X-Test-Error-Secret: $TEST_ERROR_SECRET") $url
 
 Nothing rolls back on its own. A red `deploy` job means the site may be down or broken. Step 2 was tried once, on 21 December 2026, and the site answered 200 ([result](https://github.com/menor/penombra/issues/73#issuecomment-7907511794)).
 
-1. Pick the commit to go back to. Its `publish` job must have passed, or no image exists and the site goes down:
+1. Pick the commit to go back to. Its `publish` job must have passed, or no image exists and the new container can't start:
 
    ```bash
    gh run list --workflow check --branch main --status success --json headSha,displayTitle,createdAt
@@ -183,7 +183,7 @@ Nothing rolls back on its own. A red `deploy` job means the site may be down or 
 
 Limits:
 
-- A rollback to a Phase 1 image is no longer supported. That means any image from before [#151](https://github.com/menor/penombra/issues/151). Its old fixture doesn't fit the new tables. The container exits and the site goes down.
+- A rollback to a Phase 1 image is no longer supported. That means any image from before [#151](https://github.com/menor/penombra/issues/151). Its old fixture doesn't fit the new tables. The container exits.
 - A rollback also brings back the catalogue of the older image.
 - A rollback never undoes a migration ([ADR 0010](adr/0010-kysely-on-pg-with-sql-migrations.md)). The older image starts on the newer database, but its queries must still fit the tables.
 - Images up to `b1afc1c` don't report their release. For them the script deploys, then fails after 180 seconds. Check the site by hand.
@@ -205,7 +205,7 @@ A Sentry uptime monitor in `penombra-api` requests `https://penombra.menor.pro/a
 
 Tested on 23 December 2026: the monitor pointed at `/api/uptime-alert-test`, which answers 404. Both emails arrived. With the URL set back to `/api/health`, the monitor shows the site as up.
 
-A downed site opens an issue after about 10 minutes at most. A deploy keeps the site up, so it should fail no check.
+A downed site opens an issue after about 10 minutes at most. A deploy should keep the site up, so it should fail no check.
 
 ## Not verified
 
