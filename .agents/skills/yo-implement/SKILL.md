@@ -24,7 +24,9 @@ Take the test seams from the ticket or from its parent spec's testing decisions.
 
 If the spec agrees no seam for this work, such as tooling or config, write no unit tests. Verify with recorded evidence instead: commands, their output and timings. Name that evidence in the pull request.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking regularly, single test files regularly, and the full check (`pnpm check`) once at the end.
+
+Run `pnpm check` alone: never beside an image build, `pnpm stack:up`, a catalogue import or another test run. If a test times out, wait until the machine is idle, then run `pnpm check` again. If it fails again, treat it as a real failure and look for a bug in the change.
 
 Commit your work following `.agents/skills/yo-commit/SKILL.md`.
 
