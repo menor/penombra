@@ -11,24 +11,24 @@ flowchart TD
   publish -->|push the tested image| registry[(GitHub Container Registry)]
   publish --> deploy
   deploy -->|commit hash| api[Omegon deploy API]
-  api --> stop[Old container stops, the site goes down]
+  api --> stop[1 of 2 old containers stops, the other one serves]
   registry -->|pull| start
   stop --> start[New container: migrate, load catalogue, start API]
-  start --> health{Does /api/health answer 200?}
-  health -->|yes| traffic[Traffic reaches the new version]
-  health -->|no| down[The site stays down]
+  start --> health{After 60 s, does /api/health answer 200?}
+  health -->|yes| traffic[Traffic reaches the new version, then the second container is replaced]
+  health -->|no| down[The other old container keeps serving]
   traffic --> test[deploy runs the smoke test on the public site]
 ```
 
 1. A merge starts 4 checks in [`check.yml`](../.github/workflows/check.yml). They run at the same time.
 2. `publish` pushes the image that `smoke` tested to `ghcr.io/menor/penombra`. The tag is the commit hash.
 3. `deploy` runs [`deploy/omegon.sh`](../deploy/omegon.sh), which sends that hash to Omegon's deploy API. Omegon answers 204 before the new version serves.
-4. Omegon tells the old container to stop. The API takes requests for 3 more seconds, then exits. Then Omegon starts the new one. Traffic waits until `/api/health` answers 200, which needs a working database.
+4. The site runs 2 containers. Omegon tells 1 old container to stop and starts a new one. The old API takes requests for 3 more seconds, then exits. Traffic waits until the new `/api/health` answers 200, which needs a working database. Then Omegon replaces the second container in the same way.
 5. The script asks the public site for its commit hash, for up to 180 seconds. Then the smoke test runs against the site. It also compares the catalogue in `/api/health` with the summary in git.
 
 `deploy` skips a commit that is no longer the newest on `main`. That newer commit gets its own deploy.
 
-Each deploy takes the site down. On 21 December 2026 the outage was about 32 seconds. Merge to passed smoke test took about 3 minutes ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
+A deploy keeps the site up. On 2 January 2027, 3 deploys had 0 failed requests, 1 of them with a load of the real catalogue ([measurements](evidence/2027-01-02-real-catalogue-on-omegon.md)). With 1 container, each deploy took the site down for about 32 seconds ([measurements](https://github.com/menor/penombra/issues/73#issuecomment-7904215517)).
 
 ## What each job proves
 
@@ -61,7 +61,14 @@ The container stops at startup and names the setting when one is missing or inva
 
 If creating the release, setting its commits or uploading the source maps fails, the build fails. Nothing deploys.
 
-The image name and the healthcheck path are also set in the Omegon console. Saving a setting there starts a deploy.
+These are also set in the Omegon console. Saving a setting there starts a deploy:
+
+| Setting | Value |
+|---|---|
+| Image name | `ghcr.io/menor/penombra` |
+| Scaling | Fixed, 2 instances |
+| Healthcheck path | `/api/health` |
+| Healthcheck grace period | 60 seconds. Omegon waits this long before it trusts a new container. A start with the real catalogue takes 40 s. Keep it well below the 180 s that `deploy/omegon.sh` waits |
 
 ### Links from Sentry to GitHub
 
@@ -100,7 +107,7 @@ The image carries 2 catalogues. `CATALOGUE_FOLDER` picks the one to load:
 | `fixtures/catalogue`, the image's default | The fixture: 20 real release groups | [Files in git](../apps/api/fixtures/catalogue/) |
 | `catalogue` | The published catalogue: 32,184 release groups | The GitHub Release that [`catalogue-summary.json`](../apps/api/catalogue-summary.json) names |
 
-The image build downloads the published one without a token ([`download-published.ts`](../apps/api/import/download-published.ts)). A missing file or a wrong checksum fails the build. Production moves to it in [#157](https://github.com/menor/penombra/issues/157), after a trial ([#156](https://github.com/menor/penombra/issues/156)).
+The image build downloads the published one without a token ([`download-published.ts`](../apps/api/import/download-published.ts)). A missing file or a wrong checksum fails the build. Production moves to it in [#157](https://github.com/menor/penombra/issues/157), after the trial in [#156](https://github.com/menor/penombra/issues/156).
 
 The load step ([`load-catalogue.ts`](../apps/api/src/db/load-catalogue.ts)) does this in 1 transaction:
 
@@ -110,7 +117,7 @@ The load step ([`load-catalogue.ts`](../apps/api/src/db/load-catalogue.ts)) does
 4. Delete all catalogue rows and copy the new ones.
 5. Compare the row counts with the summary, then record the new identity.
 
-The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On a laptop, the image loaded the fixture in 0.4 s and the real catalogue in 6.9 s ([measurements](evidence/2027-01-02-catalogue-in-the-image.md)). Omegon's time is not measured yet.
+The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On a laptop, the image loaded the fixture in 0.4 s and the real catalogue in 6.9 s ([measurements](evidence/2027-01-02-catalogue-in-the-image.md)). On Omegon, the real one took 15.4 s and going back to the fixture took 5.4 s ([measurements](evidence/2027-01-02-real-catalogue-on-omegon.md)).
 
 ### When a step fails
 
@@ -123,7 +130,7 @@ A failed migration stops the container, and the API never listens. A failed load
 | Failure | No | Stays down | Sentry, and a red deploy |
 
 - **The site opens with the old catalogue.** `/api/health` answers 200 and names the old identity. The smoke test expects the new one, so `deploy` turns red.
-- **The site stays down.** The old container is gone by then. `deploy` turns red after 180 seconds.
+- **The site stays down.** This is the result with 1 container. With 2, the other old one should keep serving, as it did when an image was missing ([#122](https://github.com/menor/penombra/issues/122)). Nobody has tried a container that exits. `deploy` turns red after 180 seconds.
 - **Sentry.** The load step waits up to 2 seconds for its event to leave. The event is in `penombra-api`.
 - **Exit codes.** The load step exits with 3 when the old catalogue is still there. `start.sh` opens the site only after 0 or 3.
 - **2 cases the table leaves out.** Both keep the site down, even with an old catalogue:
@@ -198,18 +205,18 @@ A Sentry uptime monitor in `penombra-api` requests `https://penombra.menor.pro/a
 
 Tested on 23 December 2026: the monitor pointed at `/api/uptime-alert-test`, which answers 404. Both emails arrived. With the URL set back to `/api/health`, the monitor shows the site as up.
 
-A downed site opens an issue after about 10 minutes at most. A deploy takes the site down for about 32 seconds, so it can fail 1 check but not 2.
+A downed site opens an issue after about 10 minutes at most. A deploy keeps the site up, so it should fail no check.
 
 ## Not verified
 
 | Unknown | As of |
 |---|---|
-| A version that fails to start on Omegon. Omegon says the old one does not keep serving. Only local tests cover the failure | 18 December 2026 |
+| A version that exits at start on Omegon, with 2 containers. With a missing image, 1 old container kept serving | 29 December 2026 |
 | A migration file whose second statement fails ([evidence](evidence/2026-12-14-multi-statement-migration.md)) | 14 December 2026 |
 | An older image on a database that a newer one migrated. Only a local test covers it | 21 December 2026 |
 | Whether the smoke test passes after a rollback. The health endpoint answered 200 | 21 December 2026 |
 | `deploy` skipping an older commit. No run on `main` since #109 needed it | 21 December 2026 |
 | A failed catalogue load on Omegon, and the Sentry email for it. Local tests cover the load and the event | 1 January 2027 |
-| Whether a `CATALOGUE_FOLDER` set in the Omegon console overrides the image's default. It does with `docker run` | 2 January 2027 |
+| The size of the database on Omegon. The console doesn't show it. Locally it is 47 MB with the real catalogue | 2 January 2027 |
 | Omegon's storage limit and future price (ADR 0013) | 18 December 2026 |
 | The idle limit of Omegon's router. We assume Envoy's default, 1 hour. The API keeps idle connections for 65 minutes ([#162](https://github.com/menor/penombra/issues/162)) | 29 December 2026 |
