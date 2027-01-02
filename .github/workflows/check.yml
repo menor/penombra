@@ -1,8 +1,8 @@
 name: check
 
 # `check` runs the same command as the pre-commit hook, plus tests.
-# `database` runs every migration on an empty database, loads the published catalogue and the
-# fixture, and checks the generated files.
+# `database` runs every migration on an empty database. It loads the published catalogue, then
+# the fixture, and checks the generated files.
 # `bundle` builds the web app and reports its size. It never fails on size.
 # `smoke` builds the image and tests the Compose stack in a browser.
 # The ruleset on main requires all 4.

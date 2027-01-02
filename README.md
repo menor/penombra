@@ -95,4 +95,4 @@ The route to an OVHcloud virtual private server (VPS) is deferred. It stays as t
 
 Code: [MIT](LICENSE).
 
-The data in [`apps/api/fixtures/catalogue/`](apps/api/fixtures/catalogue/), and the published catalogue in the Docker image, come from [MusicBrainz](https://musicbrainz.org). Its tags, cover choices and first release dates are CC BY-NC-SA 3.0. The rest is CC0 ([notice](apps/api/fixtures/catalogue/LICENCE.md)).
+The data in [`apps/api/fixtures/catalogue/`](apps/api/fixtures/catalogue/), and the published catalogue in the Docker image, come from [MusicBrainz](https://musicbrainz.org). Its tags, cover choices and first release dates are CC BY-NC-SA 3.0. The rest is CC0 (notices: [fixture](apps/api/fixtures/catalogue/LICENCE.md), [published catalogue](apps/api/import/LICENCE.md)).

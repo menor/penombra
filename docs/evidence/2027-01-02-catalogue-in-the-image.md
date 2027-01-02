@@ -2,7 +2,7 @@
 
 Measured on 2 January 2027 for issue #155. Docker on a MacBook Pro with a 4-core Intel i5-1038NG7, PostgreSQL 18 in a container. 1 run each.
 
-The image carries the release `catalogue-20261226-002605-13ff19ab930c`: 4,289 artists, 32,184 release groups and 36,250 releases. Its files add 8 MB.
+The image carries the GitHub Release `catalogue-20261226-002605-13ff19ab930c`: 4,289 artists, 32,184 release groups and 36,250 releases. Its files add 8 MB.
 
 ## Starting the image with each catalogue
 
@@ -27,7 +27,7 @@ The same image started 5 times with `docker run`. Runs 2 to 5 share 1 database a
 
 | Step | How | Result |
 |---|---|---|
-| Image build | A copy of the repo, with the release address pointed at a local server | Exit code 1: `tag.tsv.gz does not match its SHA-256 in summary.json` |
+| Image build | A copy of the repo, with the GitHub Release address pointed at a local server | Exit code 1: `tag.tsv.gz does not match its SHA-256 in summary.json` |
 | CI load | `pnpm catalogue:load` on a migrated, empty database | Exit code 1, same message. The database holds no catalogue |
 
 `failed-load.test.ts` covers a wrong count and a missing reference in the same loader.

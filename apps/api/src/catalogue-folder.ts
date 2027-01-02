@@ -1,4 +1,4 @@
-// Reads and checks a folder with catalogue files. Shared by the publish command and the loader.
+// Reads and checks a folder with catalogue files. Shared by the publish and download commands and the loader.
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile } from 'node:fs/promises';

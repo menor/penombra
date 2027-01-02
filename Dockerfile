@@ -30,7 +30,7 @@ FROM api AS catalogue
 WORKDIR /app/apps/api
 COPY apps/api/catalogue-summary.json ./
 COPY apps/api/src/catalogue-folder.ts apps/api/src/catalogue-summary.ts src/
-COPY apps/api/import/download-published.ts apps/api/import/download.ts apps/api/import/release-tag.ts import/
+COPY apps/api/import/download-published.ts apps/api/import/download.ts apps/api/import/github-release-tag.ts import/
 RUN node import/download-published.ts
 COPY apps/api/import/LICENCE.md catalogue/
 

@@ -4,12 +4,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const MAX_ATTEMPTS = 7;
 
-/** MusicBrainz answers 503 to more than 4 connections. */
-class BusyServer extends Error {}
+/** HTTP 429 or 5xx. MusicBrainz answers 503 to more than 4 connections. */
+class ServerTrouble extends Error {}
 
 /**
  * Downloads 1 file over 1 connection. Resumes a partial download, also from an earlier run.
- * After a dropped connection or a 503 it waits `retryMs`, then twice as long each time.
+ * After a dropped connection, a 429 or a 5xx it waits `retryMs`, then twice as long each time.
  */
 export async function downloadFile(url: string, target: string, retryMs: number) {
   if (existsSync(target)) return;
@@ -21,7 +21,7 @@ export async function downloadFile(url: string, target: string, retryMs: number)
     } catch (error) {
       if (!isTemporary(error)) throw error;
       if (attempt === MAX_ATTEMPTS) {
-        throw new Error(`${url}: gave up after ${attempt} attempts. The next run resumes it.`, {
+        throw new Error(`${url}: gave up after ${attempt} attempts`, {
           cause: error,
         });
       }
@@ -42,10 +42,10 @@ async function downloadRest(url: string, partial: string) {
   const response = await fetch(url, { headers });
   // Nothing is left to send: an earlier run stopped after the last byte.
   if (response.status === 416) return;
-  if (response.status === 503) {
+  if (response.status === 429 || response.status >= 500) {
     // Frees the connection, so the retries never add up to more than 1.
     await response.body?.cancel();
-    throw new BusyServer('HTTP 503');
+    throw new ServerTrouble(`HTTP ${response.status}`);
   }
   if (!response.ok || !response.body) throw new Error(`${url}: HTTP ${response.status}`);
   // Without a 206, the server sends the whole file.
@@ -54,7 +54,8 @@ async function downloadRest(url: string, partial: string) {
 }
 
 /** `fetch` throws a TypeError when the connection fails, before or during the body. */
-const isTemporary = (error: unknown) => error instanceof TypeError || error instanceof BusyServer;
+const isTemporary = (error: unknown) =>
+  error instanceof TypeError || error instanceof ServerTrouble;
 
 function causeMessage(error: unknown) {
   if (!(error instanceof Error)) return String(error);

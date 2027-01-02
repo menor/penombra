@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { checkTables, readSummary } from '../src/catalogue-folder.ts';
 import { CATALOGUE_TABLES, SUMMARY_FILE, tableFile } from '../src/catalogue-summary.ts';
 import { downloadFile } from './download.ts';
-import { releaseTag } from './release-tag.ts';
+import { githubReleaseTag } from './github-release-tag.ts';
 
 const RETRY_MS = 1000;
 const folder = fileURLToPath(new URL('../catalogue', import.meta.url));
@@ -15,7 +15,7 @@ const folder = fileURLToPath(new URL('../catalogue', import.meta.url));
 const { content, summary, identity } = await readSummary(
   fileURLToPath(new URL('../catalogue-summary.json', import.meta.url)),
 );
-const tag = releaseTag(summary, identity);
+const tag = githubReleaseTag(summary, identity);
 const releaseUrl = `https://github.com/menor/penombra/releases/download/${tag}/`;
 
 // Files of an earlier catalogue have the same names.

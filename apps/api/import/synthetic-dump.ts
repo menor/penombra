@@ -192,13 +192,13 @@ export async function writeSyntheticDump(
 export async function serveFolder(root: string) {
   const requests: { url: string; range?: string; userAgent?: string }[] = [];
   /** What the next requests get instead of a whole answer, by file name. */
-  const failures: Record<string, ('503' | 'drop')[]> = {};
+  const failures: Record<string, ('429' | '502' | '503' | 'drop')[]> = {};
   const server = createServer(async (request, response) => {
     const { url = '/', headers } = request;
     requests.push({ url, range: headers.range, userAgent: headers['user-agent'] });
     const failure = failures[path.basename(url)]?.shift();
-    if (failure === '503') {
-      response.writeHead(503).end();
+    if (failure && failure !== 'drop') {
+      response.writeHead(Number(failure)).end();
       return;
     }
     let content: Buffer;

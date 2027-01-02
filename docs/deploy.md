@@ -110,7 +110,7 @@ The load step ([`load-catalogue.ts`](../apps/api/src/db/load-catalogue.ts)) does
 4. Delete all catalogue rows and copy the new ones.
 5. Compare the row counts with the summary, then record the new identity.
 
-The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On a laptop, the fixture took 0.2 s and the real catalogue 4.1 s ([measurements](evidence/2027-01-01-catalogue-load.md)). Omegon's time is not measured yet.
+The tables: [`catalogue-tables.md`](catalogue-tables.md). The container logs the load time. On a laptop, the image loaded the fixture in 0.4 s and the real catalogue in 6.9 s ([measurements](evidence/2027-01-02-catalogue-in-the-image.md)). Omegon's time is not measured yet.
 
 ### When a step fails
 
